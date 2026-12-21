@@ -22,7 +22,8 @@ function isPublicHttpUrl(value:string){
  try{
   const u=new URL(value);
   if(!["http:","https:"].includes(u.protocol)||u.username||u.password)return false;
-  const raw=u.hostname.toLowerCase().replace(/^\\[|\\]$/g,"");
+  const hostname=u.hostname.toLowerCase();
+  const raw=hostname.startsWith("[")&&hostname.endsWith("]")?hostname.slice(1,-1):hostname;
   if(!raw||raw==="localhost"||raw.endsWith(".localhost")||raw.endsWith(".local"))return false;
   const version=isIP(raw);
   if(version===4){
