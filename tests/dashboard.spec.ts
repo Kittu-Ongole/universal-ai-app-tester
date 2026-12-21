@@ -27,3 +27,12 @@ test("API returns a safe fallback plan without an API key",async({request})=>{
  expect(Array.isArray(result.plan)).toBeTruthy();
  expect(result.plan.length).toBeGreaterThan(0);
 });
+
+test("API rejects localhost targets for planning",async({request})=>{
+ const response=await request.post("http://127.0.0.1:8787/api/plan",{data:{url:"http://localhost:3000"}});
+ expect(response.status()).toBe(400);
+});
+test("read-only website execution remains disabled by default",async({request})=>{
+ const response=await request.post("http://127.0.0.1:8787/api/run-web-checks",{data:{url:"https://example.com",approved:true}});
+ expect(response.status()).toBe(403);
+});
