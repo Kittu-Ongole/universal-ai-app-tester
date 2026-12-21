@@ -32,7 +32,11 @@ test("API rejects localhost targets for planning",async({request})=>{
  const response=await request.post("http://127.0.0.1:8787/api/plan",{data:{url:"http://localhost:3000"}});
  expect(response.status()).toBe(400);
 });
-test("read-only website execution remains disabled by default",async({request})=>{
+test("remote website execution endpoint is not exposed",async({request})=>{
  const response=await request.post("http://127.0.0.1:8787/api/run-web-checks",{data:{url:"https://example.com",approved:true}});
- expect(response.status()).toBe(403);
+ expect(response.status()).toBe(404);
+});
+test("API rejects non-HTTP protocols",async({request})=>{
+ const response=await request.post("http://127.0.0.1:8787/api/plan",{data:{url:"ftp://example.com/file"}});
+ expect(response.status()).toBe(400);
 });
