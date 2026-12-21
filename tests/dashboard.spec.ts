@@ -146,3 +146,31 @@ test("test details can be edited and remain after reload",async({page})=>{
  await page.reload();
  await expect(page.getByText("Updated check: verify heading and navigation remain available.")).toBeVisible();
 });
+
+test("test case name can be edited and persists after reload",async({page})=>{
+ await page.goto("/");
+ await page.getByRole("button",{name:"Review test"}).first().click();
+ await page.getByLabel("Test case name").fill("Homepage accessibility review");
+ await page.getByRole("button",{name:"Save changes"}).click();
+ await expect(page.getByText("Homepage accessibility review")).toBeVisible();
+ await page.reload();
+ await expect(page.getByText("Homepage accessibility review")).toBeVisible();
+});
+test("test case can be duplicated as an unexecuted draft",async({page})=>{
+ await page.goto("/");
+ await page.getByRole("button",{name:"Duplicate test"}).first().click();
+ await expect(page.getByText("Homepage smoke test (copy)")).toBeVisible();
+ await expect(page.getByText("Duplicate created as a draft. No test was executed.")).toBeVisible();
+});
+test("test case deletion requires explicit confirmation",async({page})=>{
+ await page.goto("/");
+ await page.getByRole("button",{name:"Delete test"}).first().click();
+ await expect(page.getByRole("alert")).toContainText("Delete this test case");
+ await page.getByRole("button",{name:"Cancel"}).click();
+ await expect(page.getByText("Homepage smoke test")).toBeVisible();
+ await page.getByRole("button",{name:"Delete test"}).first().click();
+ await page.getByRole("button",{name:"Delete test",exact:true}).last().click();
+ await expect(page.getByText("Homepage smoke test")).toHaveCount(0);
+ await page.reload();
+ await expect(page.getByText("Homepage smoke test")).toHaveCount(0);
+});
