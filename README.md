@@ -1,25 +1,36 @@
 # Universal AI App Tester (UAAT)
 
-A free-first, phone-friendly workspace for planning and running cross-platform application tests.
+A phone-friendly workspace for drafting and reviewing app tests across web, Android and iOS.
 
-## Goals
-- Web, Android, and iOS test planning from one dashboard.
-- AI-assisted test-case drafting through a secure server-side provider adapter.
-- Automated and human-approved workflows.
-- Screenshots, logs, and clear test reports.
-- Cloud runners instead of heavy local emulators, so the dashboard can be used from Android.
+## Current capabilities
+- Responsive React + TypeScript dashboard with a starter test library and platform filters.
+- Express API with health check and AI-assisted test-plan generation (Google Gemini API key stays server-side).
+- Built-in fallback test plan when no AI key is configured.
+- Playwright dashboard E2E test setup and GitHub Actions CI workflow.
+- Starter Maestro flow and manual Android/iOS runner workflow templates.
+- Explicit approval gate and hostname allowlist for the sample read-only web check endpoint.
 
-## Platform limits
-- Web automation: Playwright.
-- Android automation: Maestro or Appium on compatible hosted runners.
-- iOS simulator automation requires macOS and Xcode.
-- Free tiers and device availability vary; unlimited real-device testing is not guaranteed.
+## Run locally
+1. Install Node.js 20+ and dependencies: `npm install`.
+2. Copy `.env.example` to `.env` and optionally set `GOOGLE_AI_API_KEY`.
+3. Start the API: `npm run dev:api`.
+4. In another terminal start the UI: `npm run dev`.
+5. Run checks: `npm run build` and `npm run test:e2e` (Playwright Chromium required).
+
+## Mobile runner limits
+- Android UI tests need an APK plus a configured Maestro/Appium emulator, physical device or hosted device runner.
+- iOS Simulator tests need macOS and Xcode. Physical iOS testing needs an approved device provider and signing configuration.
+- The included mobile workflows are starter templates, not turnkey cloud-device integrations. Configure and secure a runner before use.
+- No provider guarantees unlimited free real-device coverage.
 
 ## Security
-Never commit API keys, access tokens, passwords, or private test data. Store credentials in server-side environment variables or GitHub Actions Secrets. Treat AI-generated steps as untrusted until reviewed. Destructive actions require explicit approval.
+- Never commit API keys, tokens, signing credentials or private test data.
+- Keep the API private until authentication, rate limiting, audit logs and deployment hardening are added.
+- The sample read-only web check endpoint only accepts exact hostnames listed in `UAAT_ALLOWED_HOSTS`; redirects are not followed. Set this allowlist only to domains you own or have permission to test.
+- AI-generated tests are untrusted drafts. Review before execution. The sample web check is not a full browser automation engine.
 
 ## Project status
-Starter foundation. Device-provider adapters and AI execution will be added in later stages.
+Early functional prototype. AI test-plan drafting and a limited read-only web check are implemented. Full browser automation, authenticated multi-user service, Android/iOS cloud-device orchestration, screenshot/report storage and production security are not yet complete.
 
 ## License
 MIT
