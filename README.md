@@ -4,7 +4,7 @@ A phone-friendly workspace for drafting and reviewing app tests across web, Andr
 
 ## Current capabilities
 - Responsive React + TypeScript dashboard with a starter test library and platform filters.
-- Express API with health check and AI-assisted test-plan generation (Google Gemini API key stays server-side; default model is `gemini-3.8-flash`, configurable through `GOOGLE_AI_MODEL`; the server uses Google's stateless Interactions API.
+- Express API with health check and AI-assisted test-plan generation (Google Gemini API key stays server-side; default model is `gemini-3.8-flash`, configurable through `GOOGLE_AI_MODEL`; the server uses Google's stateless Interactions API).
 - Built-in fallback test plan when no AI key is configured.
 - Playwright dashboard E2E test setup and GitHub Actions CI workflow.
 - Starter Maestro flow and manual Android/iOS runner workflow templates.
@@ -30,7 +30,7 @@ A phone-friendly workspace for drafting and reviewing app tests across web, Andr
 
 ## Security
 - Never commit API keys, tokens, signing credentials or private test data.
-- Keep the deployment behind host-level authentication until app-level user authentication is implemented. The included in-memory rate limiter is only a basic single-process safeguard and is not a substitute for distributed abuse protection.
+- Keep the deployment behind host-level authentication until app-level user authentication is implemented. The included in-memory rate limiter is only a basic single-process safeguard. Behind a reverse proxy, configure proxy trust carefully and add a distributed limiter before public use.
 - AI-generated tests are untrusted drafts. Review before execution. No remote website execution endpoint is exposed in this build.
 
 ## Project status
