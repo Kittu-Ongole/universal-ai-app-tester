@@ -25,3 +25,11 @@ test("pins resolution to the first validated public answer",async()=>{
  assert.equal(result.address,"93.184.216.34");
  assert.equal(result.family,4);
 });
+
+test("allows only standard HTTP and HTTPS ports",()=>{
+ assert.equal(validateTargetUrl("http://example.com:80").port,"");
+ assert.equal(validateTargetUrl("https://example.com:443").port,"");
+ for(const url of ["http://example.com:8080","https://example.com:8443","http://example.com:3000"]) {
+  assert.throws(()=>validateTargetUrl(url),/standard HTTP\/HTTPS ports/);
+ }
+});
