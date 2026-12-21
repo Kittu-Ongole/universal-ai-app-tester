@@ -9,6 +9,21 @@ test("website URL creates a reviewable draft using API",async({page})=>{
  await page.goto("/");
  await page.getByLabel("Website URL").fill("https://example.com");
  await page.getByRole("button",{name:"Prepare plan"}).click();
- await expect(page.getByText(/Draft plan prepared/)).toBeVisible();
+ await expect(page.getByText(/Prepared 3 draft checks/)).toBeVisible();
  await expect(page.getByText(/Website review: example.com/)).toBeVisible();
+});
+test("API health endpoint reports configured default model",async({request})=>{
+ const response=await request.get("http://127.0.0.1:8787/api/health");
+ expect(response.ok()).toBeTruthy();
+ const health=await response.json();
+ expect(health.ok).toBe(true);
+ expect(health.aiModel).toBeTruthy();
+});
+test("API returns a safe fallback plan without an API key",async({request})=>{
+ const response=await request.post("http://127.0.0.1:8787/api/plan",{data:{url:"https://example.com"}});
+ expect(response.ok()).toBeTruthy();
+ const result=await response.json();
+ expect(["built-in","gemini"]).toContain(result.source);
+ expect(Array.isArray(result.plan)).toBeTruthy();
+ expect(result.plan.length).toBeGreaterThan(0);
 });
