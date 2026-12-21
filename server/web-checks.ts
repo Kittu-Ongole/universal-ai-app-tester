@@ -27,7 +27,7 @@ export function validateTargetUrl(value:string):URL {
  const url=new URL(value);
  if(!["http:","https:"].includes(url.protocol)||url.username||url.password)throw new Error("Only public HTTP/HTTPS URLs without credentials are allowed.");
  if(!url.hostname||url.hostname.includes(":")||url.hostname==="localhost"||url.hostname.endsWith(".localhost")||url.hostname.endsWith(".local")||isIP(url.hostname)!==0)throw new Error("IP literals and local hostnames are not allowed.");
- if(url.port && (!/^\d+$/.test(url.port)||Number(url.port)<1||Number(url.port)>65535))throw new Error("Invalid port.");
+ if(url.port && !["80","443"].includes(url.port))throw new Error("Only standard HTTP/HTTPS ports 80 and 443 are allowed.");
  return url;
 }
 
