@@ -116,3 +116,20 @@ test("draft report export downloads JSON and marks checks as not executed",async
  expect(report.testCases).toHaveLength(4);
  expect(report.testCases.every((item:any)=>item.executionStatus==="not-executed")).toBe(true);
 });
+
+
+test("generated draft checks persist after a page reload",async({page})=>{
+ await page.route("**/api/plan",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({source:"built-in",plan:[{title:"Persisted homepage check",steps:["Check the page title"],priority:"high"}]})}));
+ await page.goto("/");
+ await page.getByLabel("Website URL").fill("https://example.com");
+ await page.getByRole("button",{name:"Prepare plan"}).click();
+ await expect(page.getByText("Persisted homepage check")).toBeVisible();
+ await page.reload();
+ await expect(page.getByText("Persisted homepage check")).toBeVisible();
+});
+
+test("invalid saved workspace data safely falls back to starter checks",async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem("uaat.tests.v1",JSON.stringify([{unexpected:true}])));
+ await page.goto("/");
+ await expect(page.getByText("Homepage smoke test")).toBeVisible();
+});
