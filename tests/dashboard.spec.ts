@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 test("dashboard loads and shows starter test library",async({page})=>{
  await page.goto("/");
  await expect(page.getByRole("heading",{name:"Test with confidence."})).toBeVisible();
@@ -97,4 +98,21 @@ test("API returns 413 for oversized JSON requests",async({request})=>{
  });
  expect(response.status()).toBe(413);
  expect((await response.json()).error).toMatch(/too large/i);
+});
+
+
+test("draft report export downloads JSON and marks checks as not executed",async({page})=>{
+ await page.goto("/");
+ const downloadPromise=page.waitForEvent("download");
+ await page.getByRole("button",{name:/Export draft JSON/i}).click();
+ const download=await downloadPromise;
+ expect(download.suggestedFilename()).toBe("uaat-draft-test-plan.json");
+ const path=await download.path();
+ expect(path).toBeTruthy();
+ const report=JSON.parse(await readFile(path!,"utf8"));
+ expect(report.reportType).toBe("draft-test-plan");
+ expect(report.executionStatus).toBe("not-executed");
+ expect(report.summary).toMatchObject({total:4,web:2,android:1,ios:1});
+ expect(report.testCases).toHaveLength(4);
+ expect(report.testCases.every((item:any)=>item.executionStatus==="not-executed")).toBe(true);
 });
