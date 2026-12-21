@@ -11,8 +11,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - run: npm install
+      - name: Verify repository has no committed secrets
+        run: |
+          if git grep -nE '(AIza[0-9A-Za-z_-]{30,}|gh[pousr]_[A-Za-z0-9]{30,})' -- ':!package-lock.json'; then
+            echo 'Potential API key or token found in tracked files.'
+            exit 1
+          fi
       - name: Report dependency audit findings
         run: |
           npm audit --json > npm-audit.json || true
