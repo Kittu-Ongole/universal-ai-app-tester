@@ -13,6 +13,10 @@ jobs:
         with:
           node-version: 20
       - run: npm install
+      - name: Report dependency audit findings
+        run: |
+          npm audit --json > npm-audit.json || true
+          node -e 'const a=require("./npm-audit.json"); console.log(JSON.stringify({summary:a.metadata?.vulnerabilities, packages:Object.entries(a.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,range:v.range,fixAvailable:v.fixAvailable}))},null,2))'
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
