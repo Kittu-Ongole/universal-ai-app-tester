@@ -40,3 +40,17 @@ test("API rejects non-HTTP protocols",async({request})=>{
  const response=await request.post("http://127.0.0.1:8787/api/plan",{data:{url:"ftp://example.com/file"}});
  expect(response.status()).toBe(400);
 });
+
+test("API rejects private IPv4 and IPv6 targets",async({request})=>{
+ for(const url of ["http://127.0.0.1","http://192.168.1.1","http://10.0.0.1","http://[::1]"]){
+  const response=await request.post("http://127.0.0.1:8787/api/plan",{data:{url}});
+  expect(response.status(),url).toBe(400);
+ }
+});
+test("API health does not expose the Gemini API key",async({request})=>{
+ const response=await request.get("http://127.0.0.1:8787/api/health");
+ const body=await response.text();
+ expect(response.headers()["x-content-type-options"]).toBe("nosniff");
+ expect(response.headers()["x-frame-options"]).toBe("DENY");
+ expect(body).not.toContain("AIza");
+});
