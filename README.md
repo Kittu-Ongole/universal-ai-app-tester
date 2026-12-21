@@ -3,7 +3,8 @@
 A phone-friendly workspace for drafting and reviewing app tests across web, Android and iOS.
 
 ## Current capabilities
-- Responsive React + TypeScript dashboard with a starter test library and platform filters.
+- Responsive React + TypeScript dashboard with a starter test library, platform filters and browser-local workspace persistence.
+- Exportable JSON draft reports that explicitly mark every test as `not-executed` until a real runner is connected.
 - Express API with health check and AI-assisted test-plan generation (Google Gemini API key stays server-side; default model is `gemini-3.8-flash`, configurable through `GOOGLE_AI_MODEL`; the server uses Google's stateless Interactions API).
 - Built-in fallback test plan when no AI key is configured.
 - Playwright dashboard E2E test setup and GitHub Actions CI workflow.
@@ -40,7 +41,7 @@ A phone-friendly workspace for drafting and reviewing app tests across web, Andr
 - AI-generated tests are untrusted drafts. Review before execution. No remote website execution endpoint is exposed in this build.
 
 ## Project status
-Early functional prototype. AI test-plan drafting is implemented; remote website execution is intentionally not exposed yet. Full browser automation, authenticated multi-user service, Android/iOS cloud-device orchestration, screenshot/report storage and production security are not yet complete.
+Early functional prototype. AI test-plan drafting and browser-local draft storage/export are implemented; full browser automation, screenshot capture and remote website execution are not production-ready. Full browser automation, authenticated multi-user service, Android/iOS cloud-device orchestration, screenshot/report storage and production security are not yet complete.
 
 ## License
 MIT
