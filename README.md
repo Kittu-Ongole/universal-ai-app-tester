@@ -4,7 +4,7 @@ A phone-friendly workspace for drafting and reviewing app tests across web, Andr
 
 ## Current capabilities
 - Responsive React + TypeScript dashboard with a starter test library and platform filters.
-- Express API with health check and AI-assisted test-plan generation (Google Gemini API key stays server-side; default model is `gemini-4-argon`, configurable through `GOOGLE_AI_MODEL`; the server uses Google's stateless Interactions API.
+- Express API with health check and AI-assisted test-plan generation (Google Gemini API key stays server-side; default model is `gemini-helium`, configurable through `GOOGLE_AI_MODEL`; the server uses Google's stateless Interactions API.
 - Built-in fallback test plan when no AI key is configured.
 - Playwright dashboard E2E test setup and GitHub Actions CI workflow.
 - Starter Maestro flow and manual Android/iOS runner workflow templates.
@@ -13,13 +13,13 @@ A phone-friendly workspace for drafting and reviewing app tests across web, Andr
 ## Deployment and secrets
 - Deploy the Node.js server and Vite build together using `npm run build` followed by `npm start`; the Express server serves the built UI and API from one origin.
 - Add `GOOGLE_AI_API_KEY` only in the hosting provider's server-side environment/secrets settings. Never add it to browser variables such as `VITE_*`, commit it, or send it in chat.
-- The default model is `gemini-4-argon`, Google's latest generally available public-access general-purpose model. For faster everyday test planning, use `gemini-4-hydrogen`; Gemini Neon/Carbon may require verified enterprise eligibility. Verify model access and quota with a live API plan test before production use.
+- The default model is `gemini-helium`, the newest model currently listed in Google's Interactions API supported-model documentation. `gemini-3.8-flash` is an alternative stable model. Verify project access and quota with a live API plan test before production use.
 - Keep `UAAT_ENABLE_WEB_CHECKS=false` unless authentication, hostname/DNS/IP validation, and authorization controls have been reviewed. The sample endpoint is not production-safe for arbitrary public use.
 - Deployment secrets are added only after choosing a host, confirming the service is private/authenticated, and completing the security checklist.
 
 ## Run locally
 1. Install Node.js 22+ and dependencies: `npm install`.
-2. Copy `.env.example` to `.env` and optionally set `GOOGLE_AI_API_KEY` and `GOOGLE_AI_MODEL=gemini-4-argon`.
+2. Copy `.env.example` to `.env` and optionally set `GOOGLE_AI_API_KEY` and `GOOGLE_AI_MODEL=gemini-helium`.
 3. Start the API: `npm run dev:api`.
 4. In another terminal start the UI: `npm run dev`.
 5. Run checks: `npm run build` and `npm run test:e2e` (Playwright Chromium required).
