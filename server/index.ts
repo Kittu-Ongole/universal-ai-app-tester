@@ -9,16 +9,16 @@ const PlanInput=z.object({url:z.string().url().max(2048),goal:z.string().max(500
 const ApprovedRun=z.object({url:z.string().url().max(2048),approved:z.literal(true)});
 function isPublicHttpUrl(value:string){try{const u=new URL(value);if(!["http:","https:"].includes(u.protocol))return false;const h=u.hostname.toLowerCase();if(h==="localhost"||h.endsWith(".localhost")||h==="::1"||h==="127.0.0.1"||h.startsWith("10.")||h.startsWith("192.168.")||h.startsWith("169.254.")||h.endsWith(".local")||h==="0.0.0.0")return false;const m=h.match(/^172\.(\d+)\./);if(m&&+m[1]>=16&&+m[1]<=31)return false;return true;}catch{return false;}}
 const fallback=[{title:"Page availability",steps:["Open the supplied URL","Record the HTTP response and final URL"],priority:"high"},{title:"Page metadata",steps:["Check that the page has a non-empty title","Check that the page declares a viewport"],priority:"medium"},{title:"Navigation review",steps:["List same-origin links for manual review","Do not submit forms or change account data"],priority:"medium"}];
-const modelName=()=>process.env.GOOGLE_AI_MODEL||"gemini-4-carbon";
+const modelName=()=>process.env.GOOGLE_AI_MODEL||"gemini-helium";
 app.get("/api/health",(_req,res)=>res.json({ok:true,service:"uaat-api",aiConfigured:Boolean(process.env.GOOGLE_AI_API_KEY),aiModel:modelName(),api:"Gemini Interactions API"}));
 app.post("/api/plan",async(req,res)=>{const parsed=PlanInput.safeParse(req.body);if(!parsed.success)return res.status(400).json({error:"Provide a valid URL and optional test goal."});if(!isPublicHttpUrl(parsed.data.url))return res.status(400).json({error:"Only public HTTP/HTTPS website URLs are allowed."});
 if(!process.env.GOOGLE_AI_API_KEY)return res.json({source:"built-in",model:null,plan:fallback,note:"Add GOOGLE_AI_API_KEY on the server to enable Gemini AI plans."});
 try{
  const prompt = JSON.stringify({task:"Generate a safe website test checklist. Never suggest login bypass, destructive actions, credential collection, payments, or load testing.",url:parsed.data.url,goal:parsed.data.goal||"basic smoke testing",requiredOutput:{tests:[{title:"short title",steps:["safe step"],priority:"low|medium|high"}]}});
- const response=await fetch("https://generativelanguage.googleapis.com/v1beta/interactions",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":process.env.GOOGLE_AI_API_KEY},body:JSON.stringify({model:modelName(),input:prompt}),signal:AbortSignal.timeout(30000)});
+ const response=await fetch("https://generativelanguage.googleapis.com/v1beta/interactions",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":process.env.GOOGLE_AI_API_KEY},body:JSON.stringify({model:modelName(),input:prompt,store:false,generation_config:{thinking_level:"medium"}}),signal:AbortSignal.timeout(30000)});
  if(!response.ok)throw new Error("Gemini API request failed with status "+response.status);
  const payload:any=await response.json();
- const output=typeof payload.output_text==="string"?payload.output_text:JSON.stringify(payload.output||"");
+ const output=typeof payload.output_text==="string"?payload.output_text:(Array.isArray(payload.steps)?payload.steps.filter((step:any)=>step.type==="model_output").flatMap((step:any)=>Array.isArray(step.content)?step.content:[]).filter((part:any)=>part.type==="text").map((part:any)=>part.text).join("\\n"):"");
  const raw=output.replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"").trim();
  const obj=JSON.parse(raw);
  const tests=z.array(z.object({title:z.string().max(100),steps:z.array(z.string().max(240)).max(8),priority:z.enum(["low","medium","high"])})).max(12).parse(obj.tests);
