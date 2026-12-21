@@ -1,0 +1,12 @@
+name: iOS runner checklist (manual)
+on:
+  workflow_dispatch:
+jobs:
+  ios-runner:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Xcode availability
+        run: xcodebuild -version
+      - name: Runner setup notice
+        run: echo "Add an app project, signing configuration and approved simulator tests before executing iOS UI tests."
