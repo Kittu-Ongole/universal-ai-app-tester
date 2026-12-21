@@ -192,3 +192,14 @@ test("HTML draft report downloads with execution disclaimer and escaped user con
  expect(html).toContain("&lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt; &amp; safe text");
  expect(html).not.toContain("<script>alert('x')</script>");
 });
+
+test("search matches test details and platform, not only test names",async({page})=>{
+ await page.goto("/");
+ const search=page.getByPlaceholder("Search test cases…");
+ await search.fill("primary navigation");
+ await expect(page.getByText("Homepage smoke test")).toBeVisible();
+ await expect(page.getByText("Sign-in validation")).toHaveCount(0);
+ await search.fill("android");
+ await expect(page.getByText("Android launch & navigation")).toBeVisible();
+ await expect(page.getByText("Homepage smoke test")).toHaveCount(0);
+});
