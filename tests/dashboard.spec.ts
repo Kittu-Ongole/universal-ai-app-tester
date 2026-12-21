@@ -174,3 +174,21 @@ test("test case deletion requires explicit confirmation",async({page})=>{
  await page.reload();
  await expect(page.getByText("Homepage smoke test")).toHaveCount(0);
 });
+
+test("HTML draft report downloads with execution disclaimer and escaped user content",async({page})=>{
+ await page.goto("/");
+ await page.getByRole("button",{name:"Review test"}).first().click();
+ await page.getByLabel("Test details").fill("<script>alert('x')</script> & safe text");
+ await page.getByRole("button",{name:"Save changes"}).click();
+ const downloadPromise=page.waitForEvent("download");
+ await page.getByRole("button",{name:"Export HTML"}).click();
+ const download=await downloadPromise;
+ expect(download.suggestedFilename()).toBe("uaat-draft-test-plan.html");
+ const path=await download.path();
+ expect(path).toBeTruthy();
+ const html=await readFile(path!,"utf8");
+ expect(html).toContain("NOT EXECUTED");
+ expect(html).toContain("This document lists planned checks only");
+ expect(html).toContain("&lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt; &amp; safe text");
+ expect(html).not.toContain("<script>alert('x')</script>");
+});
