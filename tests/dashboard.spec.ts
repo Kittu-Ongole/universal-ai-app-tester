@@ -133,3 +133,16 @@ test("invalid saved workspace data safely falls back to starter checks",async({p
  await page.goto("/");
  await expect(page.getByText("Homepage smoke test")).toBeVisible();
 });
+
+
+test("test details can be edited and remain after reload",async({page})=>{
+ await page.goto("/");
+ await page.getByRole("button",{name:"Review test"}).first().click();
+ const editor=page.getByLabel("Test details");
+ await expect(editor).toBeVisible();
+ await editor.fill("Updated check: verify heading and navigation remain available.");
+ await page.getByRole("button",{name:"Save changes"}).click();
+ await expect(page.getByText("Updated check: verify heading and navigation remain available.")).toBeVisible();
+ await page.reload();
+ await expect(page.getByText("Updated check: verify heading and navigation remain available.")).toBeVisible();
+});
