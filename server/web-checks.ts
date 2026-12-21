@@ -3,27 +3,24 @@ import { BlockList, isIP } from "node:net";
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 
-const blocked = new BlockList();
-for (const [subnet, prefix] of [
-  ["0.0.0.0",8],["10.0.0.0",8],["100.64.0.0",10],["127.0.0.0",8],
-  ["169.254.0.0",16],["172.16.0.0",12],["192.0.0.0",24],["192.0.2.0",24],
-  ["192.168.0.0",16],["198.18.0.0",15],["198.51.100.0",24],
-  ["203.0.113.0",24],["224.0.0.0",4],["240.0.0.0",4]
-] as const) blocked.addSubnet(subnet,prefix,"ipv4");
-for (const [subnet,prefix] of [
-  ["::",128],["::1",128],["fc00::",7],["fe80::",10],["ff00::",8],
-  ["::ffff:0:0",96],["2001:db8::",32],["2001::",23],["2002::",16]
-] as const) blocked.addSubnet(subnet,prefix,"ipv6");
-
+const blockedV4: Array<[number,number]> = [
+ [0x00000000,8],[0x0a000000,8],[0x64400000,10],[0x7f000000,8],
+ [0xa9fe0000,16],[0xac100000,12],[0xc0000000,24],[0xc0000200,24],
+ [0xc0a80000,16],[0xc6120000,15],[0xc6336400,24],[0xcb007100,24],
+ [0xe0000000,4],[0xf0000000,4]
+];
+function ipv4Number(address:string):number {
+ const parts=address.split(".");
+ if(parts.length!==4||parts.some(part=>!/^\\d+$/.test(part)||Number(part)>255))return -1;
+ return parts.reduce((value,part)=>(value*256+Number(part))>>>0,0);
+}
 export function isPublicAddress(address:string):boolean {
- const family=isIP(address);
- if(family===4)return !blocked.check(address,"ipv4");
- // Conservative IPv6 policy: only global-unicast 2000::/3 is eligible,
- // excluding special-use, transition and mapped ranges above.
- if(family!==6)return false;
- const firstHextet=Number.parseInt(address.split(":")[0]||"0",16);
- if(!Number.isInteger(firstHextet)||firstHextet<0x2000||firstHextet>0x3fff)return false;
- return !blocked.check(address,"ipv6");
+ if(isIP(address)!==4)return false; // IPv6 is conservatively unsupported until a full CIDR parser is added.
+ const value=ipv4Number(address);
+ return value>=0&&!blockedV4.some(([network,prefix])=>{
+  const mask=prefix===0?0:(0xffffffff << (32-prefix))>>>0;
+  return (value&mask)===(network&mask);
+ });
 }
 
 export function validateTargetUrl(value:string):URL {
