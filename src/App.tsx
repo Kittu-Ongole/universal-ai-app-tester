@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Activity, ArrowUpRight, Bot, CheckCircle2, CircleHelp, Cloud, Code2, FileText, Filter, Download, FlaskConical, Globe2, Laptop, Search, ShieldCheck, Smartphone, Sparkles, Terminal, Wifi } from "lucide-react";
 type Platform="All"|"Web"|"Android"|"iOS";
 type Test={id:number;name:string;platform:Exclude<Platform,"All">;status:"Ready"|"Needs review"|"Draft";detail:string};
@@ -8,7 +8,8 @@ const initial:Test[]=[
 {id:3,name:"Android launch & navigation",platform:"Android",status:"Draft",detail:"Launch app and verify the main navigation destinations."},
 {id:4,name:"iOS layout checklist",platform:"iOS",status:"Draft",detail:"Review safe areas, orientation and key screen layouts."}];
 export default function App(){
-const [tests,setTests]=useState(initial),[filter,setFilter]=useState<Platform>("All"),[query,setQuery]=useState(""),[url,setUrl]=useState(""),[notice,setNotice]=useState("Workspace ready. No tests have been executed yet."),[project,setProject]=useState("My first project");
+const [tests,setTests]=useState<Test[]>(()=>{try{const raw=localStorage.getItem("uaat.tests.v1");if(raw){const saved:unknown=JSON.parse(raw);if(Array.isArray(saved)&&saved.every((item)=>item&&typeof item.id==="number"&&typeof item.name==="string"&&["Web","Android","iOS"].includes(item.platform)&&["Ready","Needs review","Draft"].includes(item.status)&&typeof item.detail==="string"))return saved as Test[];}}catch{/* Ignore unavailable or invalid local storage. */}return initial;}),[filter,setFilter]=useState<Platform>("All"),[query,setQuery]=useState(""),[url,setUrl]=useState(""),[notice,setNotice]=useState("Workspace ready. No tests have been executed yet."),[project,setProject]=useState("My first project");
+useEffect(()=>{try{localStorage.setItem("uaat.tests.v1",JSON.stringify(tests));}catch{setNotice("Browser storage is unavailable. Test changes will remain only for this session.");}},[tests]);
 const visible=useMemo(()=>tests.filter(t=>(filter==="All"||t.platform===filter)&&t.name.toLowerCase().includes(query.toLowerCase())),[tests,filter,query]);
  function exportDraftReport(){
   const report={product:"Universal AI App Tester",reportType:"draft-test-plan",generatedAt:new Date().toISOString(),executionStatus:"not-executed",notice:"This export contains planned checks only. It is not evidence of a test run.",summary:{total:tests.length,web:tests.filter(t=>t.platform==="Web").length,android:tests.filter(t=>t.platform==="Android").length,ios:tests.filter(t=>t.platform==="iOS").length},testCases:tests.map(({id,name,platform,status,detail})=>({id,name,platform,status,detail,executionStatus:"not-executed"}))};
