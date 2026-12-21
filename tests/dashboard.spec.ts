@@ -42,7 +42,7 @@ test("API rejects non-HTTP protocols",async({request})=>{
 });
 
 test("API rejects private IPv4 and IPv6 targets",async({request})=>{
- for(const url of ["http://127.0.0.1","http://192.168.1.1","http://10.0.0.1","http://[::1]"]){
+ for(const url of ["http://127.0.0.1","http://192.168.1.1","http://10.0.0.1","http://[::1]","http://[fc00::1]","http://[fe80::1]","http://169.254.10.20","http://user:pass@example.com"]){
   const response=await request.post("http://127.0.0.1:8787/api/plan",{data:{url}});
   expect(response.status(),url).toBe(400);
  }
