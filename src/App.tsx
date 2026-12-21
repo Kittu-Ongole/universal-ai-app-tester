@@ -12,18 +12,20 @@ const [tests,setTests]=useState(initial),[filter,setFilter]=useState<Platform>("
 const visible=useMemo(()=>tests.filter(t=>(filter==="All"||t.platform===filter)&&t.name.toLowerCase().includes(query.toLowerCase())),[tests,filter,query]);
  async function createPlan(){
   if(!url.trim()){setNotice("Enter a website URL to prepare a draft test plan.");return;}
+  let parsedUrl:URL;
+  try{parsedUrl=new URL(url.trim());}catch{setNotice("Enter a valid public website URL beginning with https:// or http://.");return;}
+  if(!["http:","https:"].includes(parsedUrl.protocol)||!parsedUrl.hostname||parsedUrl.username||parsedUrl.password){setNotice("Only valid public HTTP/HTTPS website URLs are accepted.");return;}
   try{
-   const response=await fetch("/api/plan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url})});
+   const response=await fetch("/api/plan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:parsedUrl.toString()})});
    const data=await response.json();
    if(!response.ok)throw new Error(data.error||"Plan request failed");
-   const host=new URL(url).hostname;
+   const host=parsedUrl.hostname;
    const generated=Array.isArray(data.plan)?data.plan:[];
    const drafts=generated.map((item:any,index:number)=>({id:Date.now()+index,name:item.title||"Generated website check "+(index+1),platform:"Web" as const,status:"Needs review" as const,detail:Array.isArray(item.steps)?item.steps.join(" · "):"Review generated test before execution."}));
    setTests(p=>[...drafts,{id:Date.now()+generated.length,name:"Website review: "+host,platform:"Web",status:"Needs review",detail:(data.source||"draft")+" plan · "+generated.length+" checklist items"},...p]);
    setNotice("Prepared "+generated.length+" draft checks ("+(data.source||"built-in")+"). Review each item before execution.");
   }catch{
-   setTests(p=>[{id:Date.now(),name:"Website review: "+url.slice(0,36),platform:"Web",status:"Needs review",detail:"Local draft: review availability, page title and responsive layout."},...p]);
-   setNotice("API unavailable or URL invalid. Check the URL and backend status.");
+   setNotice("Could not reach the planning API. No test was added; check the backend connection and try again.");
   }
  }
 return <div className="app-shell"><aside className="sidebar"><div className="brand"><div className="brand-mark"><FlaskConical size={21}/></div><div><b>UAAT</b><small>UNIVERSAL APP TESTER</small></div></div><div className="workspace-label">WORKSPACE</div><button className="nav active"><Activity size={17}/> Overview</button><button className="nav" onClick={()=>setNotice("Test suites view is planned for the next build.")}><Code2 size={17}/> Test suites</button><button className="nav" onClick={()=>setNotice("Device lab requires a connected cloud device provider.")}><Smartphone size={17}/> Device lab</button><button className="nav" onClick={()=>setNotice("Reports will appear here after a runner is connected.")}><FileText size={17}/> Reports</button><div className="sidebar-bottom"><div className="secure"><ShieldCheck size={17}/><span><b>Safe by design</b><small>Review before actions</small></span></div><small className="version">Prototype · v0.1.0</small></div></aside>
