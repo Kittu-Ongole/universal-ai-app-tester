@@ -28,7 +28,7 @@ function isPublicHttpUrl(value:string){
   if(version===4){
    const parts=raw.split(".").map(Number);
    const [a,b]=parts;
-   if(a===0||a===10||a===127||a>=224||a===169&&b===254||a===172&&b>=16&&b<=31||a===192&&(b===0||b===168)||a===198&&(b===18||b===19||b===51)||a===203&&b===0)return false;
+   if(a===0||a===10||a===100&&b>=64&&b<=127||a===127||a>=224||a===169&&b===254||a===172&&b>=16&&b<=31||a===192&&(b===0||b===168)||a===198&&(b===18||b===19||b===51)||a===203&&b===0)return false;
   }
   if(version===6){
    if(raw==="::"||raw==="::1"||raw.startsWith("fc")||raw.startsWith("fd")||/^fe[89ab]/.test(raw)||raw.startsWith("::ffff:")||raw.startsWith("2001:db8:"))return false;
@@ -43,7 +43,7 @@ app.post("/api/plan",rateLimit(20,10*60*1000),async(req,res)=>{const parsed=Plan
 if(!process.env.GOOGLE_AI_API_KEY)return res.json({source:"built-in",model:null,plan:fallback,note:"Add GOOGLE_AI_API_KEY on the server to enable Gemini AI plans."});
 try{
  const prompt = JSON.stringify({task:"Generate a safe website test checklist. Never suggest login bypass, destructive actions, credential collection, payments, or load testing.",url:parsed.data.url,goal:parsed.data.goal||"basic smoke testing",requiredOutput:{tests:[{title:"short title",steps:["safe step"],priority:"low|medium|high"}]}});
- const response=await fetch("https://generativelanguage.googleapis.com/v1beta/interactions",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":process.env.GOOGLE_AI_API_KEY},body:JSON.stringify({model:modelName(),input:prompt,store:false,generation_config:{thinking_level:"medium"}}),signal:AbortSignal.timeout(30000)});
+ const response=await fetch("https://generativelanguage.googleapis.com/v1beta/interactions",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":process.env.GOOGLE_AI_API_KEY},body:JSON.stringify({model:modelName(),input:prompt,store:false,generation_config:{thinking_level:"low"}}),signal:AbortSignal.timeout(30000)});
  if(!response.ok)throw new Error("Gemini API request failed with status "+response.status);
  const payload:any=await response.json();
  const output=typeof payload.output_text==="string"?payload.output_text:(Array.isArray(payload.steps)?payload.steps.filter((step:any)=>step.type==="model_output").flatMap((step:any)=>Array.isArray(step.content)?step.content:[]).filter((part:any)=>part.type==="text").map((part:any)=>part.text).join("\n"):"");
