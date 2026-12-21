@@ -10,6 +10,13 @@ A phone-friendly workspace for drafting and reviewing app tests across web, Andr
 - Starter Maestro flow and manual Android/iOS runner workflow templates.
 - Explicit approval gate and hostname allowlist for the sample read-only web check endpoint.
 
+## Deployment and secrets
+- Deploy the Node.js server and Vite build together using `npm run build` followed by `npm start`; the Express server serves the built UI and API from one origin.
+- Add `GOOGLE_AI_API_KEY` only in the hosting provider's server-side environment/secrets settings. Never add it to browser variables such as `VITE_*`, commit it, or send it in chat.
+- Set `GOOGLE_AI_MODEL=gemini-helium` if the model is available to your Google AI project; verify it with a live API health/plan test before enabling production use.
+- Keep `UAAT_ENABLE_WEB_CHECKS=false` unless authentication, hostname/DNS/IP validation, and authorization controls have been reviewed. The sample endpoint is not production-safe for arbitrary public use.
+- Deployment secrets are added only after choosing a host, confirming the service is private/authenticated, and completing the security checklist.
+
 ## Run locally
 1. Install Node.js 22+ and dependencies: `npm install`.
 2. Copy `.env.example` to `.env` and optionally set `GOOGLE_AI_API_KEY` and `GOOGLE_AI_MODEL=gemini-helium`.
@@ -25,7 +32,7 @@ A phone-friendly workspace for drafting and reviewing app tests across web, Andr
 
 ## Security
 - Never commit API keys, tokens, signing credentials or private test data.
-- Keep the API private until authentication, rate limiting, audit logs and deployment hardening are added.
+- Keep the API private until authentication, distributed rate limiting, audit logs and deployment hardening are added. The included in-memory rate limiter is only a basic single-process safeguard.
 - The sample read-only web check endpoint only accepts exact hostnames listed in `UAAT_ALLOWED_HOSTS`; redirects are not followed. Set this allowlist only to domains you own or have permission to test.
 - AI-generated tests are untrusted drafts. Review before execution. The sample web check is not a full browser automation engine.
 
