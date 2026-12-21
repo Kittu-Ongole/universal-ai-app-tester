@@ -12,20 +12,21 @@ A phone-friendly workspace for drafting and reviewing app tests across web, Andr
 ## Deployment and secrets
 - Deploy the Node.js server and Vite build together using `npm run build` followed by `npm start`; the Express server serves the built UI and API from one origin.
 - Add `GOOGLE_AI_API_KEY` only in the hosting provider's server-side environment/secrets settings. Never add it to browser variables such as `VITE_*`, commit it, or send it in chat. Keep the deployment behind host-level authentication until app-level user authentication and abuse controls are implemented.
-- The default model is `gemini-3.8-flash`, selected as the cost-conscious starting option; API quota, billing, and model availability depend on the Google project and region. For stronger coding and multi-step reasoning, set `GOOGLE_AI_MODEL=gemini-4-neon` if that model is enabled for your project. Do not assume either model has unlimited free usage; verify access and quota before production use.
+- The default model is `gemini-3.8-flash`, selected as the cost-conscious starting option; API quota, billing, and model availability depend on the Google project and region. Verify model access and quota before production use; do not assume unlimited free usage.
 - Deployment secrets are added only after choosing a host, confirming the service is private/authenticated, and completing the security checklist.
 
 ## Reproducible dependencies
 - The repository includes a manual GitHub Actions workflow named **Refresh dependency lockfile**. Run it from Actions → Refresh dependency lockfile → Run workflow.
 - It generates `package-lock.json`, verifies a clean `npm ci` install, and commits the lockfile only when it changes.
-- CI uses `npm ci` once the lockfile exists; until then it warns and uses `npm install`.
+- The lockfile is now committed on `main`. CI requires it and uses `npm ci` for reproducible installs.
+- The **CI** workflow can be run automatically on pushes/pull requests or manually from Actions → CI → Run workflow.
 
 ## Run locally
-1. Install Node.js 22+ and dependencies: `npm install`.
+1. Install Node.js 22+ and dependencies: `npm ci`.
 2. Copy `.env.example` to `.env` and optionally set `GOOGLE_AI_API_KEY` and `GOOGLE_AI_MODEL=gemini-3.8-flash`.
 3. Start the API: `npm run dev:api`.
 4. In another terminal start the UI: `npm run dev`.
-5. Run checks: `npm run build` and `npm run test:e2e` (Playwright Chromium required).
+5. Run checks: `npm run build`, `npm run test:unit`, and `npm run test:e2e` (Playwright Chromium required).
 
 ## Mobile runner limits
 - Android UI tests need an APK plus a configured Maestro/Appium emulator, physical device or hosted device runner.
