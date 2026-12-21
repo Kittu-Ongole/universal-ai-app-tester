@@ -20,14 +20,16 @@ export function isPublicAddress(address:string):boolean {
  if(family===4)return !blocked.check(address,"ipv4");
  // Conservative IPv6 policy: only global-unicast 2000::/3 is eligible,
  // excluding special-use, transition and mapped ranges above.
- if(family!==6||!address.toLowerCase().startsWith("2")&&!address.toLowerCase().startsWith("3"))return false;
+ if(family!==6)return false;
+ const firstHextet=Number.parseInt(address.split(":")[0]||"0",16);
+ if(!Number.isInteger(firstHextet)||firstHextet<0x2000||firstHextet>0x3fff)return false;
  return !blocked.check(address,"ipv6");
 }
 
 export function validateTargetUrl(value:string):URL {
  const url=new URL(value);
  if(!["http:","https:"].includes(url.protocol)||url.username||url.password)throw new Error("Only public HTTP/HTTPS URLs without credentials are allowed.");
- if(!url.hostname||url.hostname==="localhost"||url.hostname.endsWith(".localhost")||url.hostname.endsWith(".local")||isIP(url.hostname)!==0)throw new Error("IP literals and local hostnames are not allowed.");
+ if(!url.hostname||url.hostname.includes(":")||url.hostname==="localhost"||url.hostname.endsWith(".localhost")||url.hostname.endsWith(".local")||isIP(url.hostname)!==0)throw new Error("IP literals and local hostnames are not allowed.");
  if(url.port && (!/^\d+$/.test(url.port)||Number(url.port)<1||Number(url.port)>65535))throw new Error("Invalid port.");
  return url;
 }
