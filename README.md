@@ -4,7 +4,7 @@ A phone-friendly workspace for drafting and reviewing app tests across web, Andr
 
 ## Current capabilities
 - Responsive React + TypeScript dashboard with a starter test library and platform filters.
-- Express API with health check and AI-assisted test-plan generation (Google Gemini API key stays server-side; default model is `gemini-helium`, configurable through `GOOGLE_AI_MODEL`; the server uses Google's stateless Interactions API.
+- Express API with health check and AI-assisted test-plan generation (Google Gemini API key stays server-side; default model is `gemini-3.8-flash`, configurable through `GOOGLE_AI_MODEL`; the server uses Google's stateless Interactions API.
 - Built-in fallback test plan when no AI key is configured.
 - Playwright dashboard E2E test setup and GitHub Actions CI workflow.
 - Starter Maestro flow and manual Android/iOS runner workflow templates.
@@ -12,7 +12,7 @@ A phone-friendly workspace for drafting and reviewing app tests across web, Andr
 
 ## Run locally
 1. Install Node.js 22+ and dependencies: `npm install`.
-2. Copy `.env.example` to `.env` and optionally set `GOOGLE_AI_API_KEY` and `GOOGLE_AI_MODEL=gemini-helium`.
+2. Copy `.env.example` to `.env` and optionally set `GOOGLE_AI_API_KEY` and `GOOGLE_AI_MODEL=gemini-3.8-flash`.
 3. Start the API: `npm run dev:api`.
 4. In another terminal start the UI: `npm run dev`.
 5. Run checks: `npm run build` and `npm run test:e2e` (Playwright Chromium required).
