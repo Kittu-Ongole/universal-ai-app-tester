@@ -16,10 +16,11 @@ const visible=useMemo(()=>tests.filter(t=>(filter==="All"||t.platform===filter)&
    const response=await fetch("/api/plan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url})});
    const data=await response.json();
    if(!response.ok)throw new Error(data.error||"Plan request failed");
-   const first=data.plan?.[0]?.title||"Safe website smoke checks";
    const host=new URL(url).hostname;
-   setTests(p=>[{id:Date.now(),name:"Website review: "+host,platform:"Web",status:"Needs review",detail:first+" - "+(data.source||"draft")+" plan"},...p]);
-   setNotice("Draft plan prepared ("+(data.source||"built-in")+"). Review it before running any checks.");
+   const generated=Array.isArray(data.plan)?data.plan:[];
+   const drafts=generated.map((item:any,index:number)=>({id:Date.now()+index,name:item.title||"Generated website check "+(index+1),platform:"Web" as const,status:"Needs review" as const,detail:Array.isArray(item.steps)?item.steps.join(" · "):"Review generated test before execution."}));
+   setTests(p=>[...drafts,{id:Date.now()+generated.length,name:"Website review: "+host,platform:"Web",status:"Needs review",detail:(data.source||"draft")+" plan · "+generated.length+" checklist items"},...p]);
+   setNotice("Prepared "+generated.length+" draft checks ("+(data.source||"built-in")+"). Review each item before execution.");
   }catch{
    setTests(p=>[{id:Date.now(),name:"Website review: "+url.slice(0,36),platform:"Web",status:"Needs review",detail:"Local draft: review availability, page title and responsive layout."},...p]);
    setNotice("API unavailable or URL invalid. Check the URL and backend status.");
