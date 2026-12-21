@@ -81,3 +81,20 @@ test("API rate limits repeated planning requests",async({request})=>{
  for(let i=0;i<21;i++) last=await request.post("http://127.0.0.1:8787/api/plan",{data:{url:"https://example.com"}});
  expect(last!.status()).toBe(429);
 });
+
+test("API returns a safe JSON error for malformed JSON",async({request})=>{
+ const response=await request.post("http://127.0.0.1:8787/api/plan",{
+  data:"{not-json",
+  headers:{"Content-Type":"application/json"}
+ });
+ expect(response.status()).toBe(400);
+ expect((await response.json()).error).toMatch(/valid JSON/i);
+});
+test("API returns 413 for oversized JSON requests",async({request})=>{
+ const response=await request.post("http://127.0.0.1:8787/api/plan",{
+  data:JSON.stringify({url:"https://example.com",goal:"x".repeat(40000)}),
+  headers:{"Content-Type":"application/json"}
+ });
+ expect(response.status()).toBe(413);
+ expect((await response.json()).error).toMatch(/too large/i);
+});
