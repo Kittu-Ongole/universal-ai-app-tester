@@ -1,0 +1,7 @@
+appId: com.example.app
+---
+- launchApp
+- assertVisible:
+    text: ".*"
+    optional: true
+# Replace the example appId and add app-specific, non-destructive assertions.
