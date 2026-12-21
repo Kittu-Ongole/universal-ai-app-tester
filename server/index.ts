@@ -14,7 +14,7 @@ app.get("/api/health",(_req,res)=>res.json({ok:true,service:"uaat-api",aiConfigu
 app.post("/api/plan",async(req,res)=>{const parsed=PlanInput.safeParse(req.body);if(!parsed.success)return res.status(400).json({error:"Provide a valid URL and optional test goal."});if(!isPublicHttpUrl(parsed.data.url))return res.status(400).json({error:"Only public HTTP/HTTPS website URLs are allowed."});
 if(!process.env.GOOGLE_AI_API_KEY)return res.json({source:"built-in",model:null,plan:fallback,note:"Add GOOGLE_AI_API_KEY on the server to enable Gemini AI plans."});
 try{
- const prompt="Create a safe website test checklist. Never suggest login bypass, destructive actions, credential collection, payments, or load testing. Return valid JSON only in this shape: {\\"tests\\":[{\\"title\\":string,\\"steps\\":string[],\\"priority\\":\\"low\\"|\\"medium\\"|\\"high\\"}]}. URL: "+parsed.data.url+" Goal: "+(parsed.data.goal||"basic smoke testing");
+ const prompt = JSON.stringify({task:"Generate a safe website test checklist. Never suggest login bypass, destructive actions, credential collection, payments, or load testing.",url:parsed.data.url,goal:parsed.data.goal||"basic smoke testing",requiredOutput:{tests:[{title:"short title",steps:["safe step"],priority:"low|medium|high"}]}});
  const response=await fetch("https://generativelanguage.googleapis.com/v1beta/interactions",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":process.env.GOOGLE_AI_API_KEY},body:JSON.stringify({model:modelName(),input:prompt}),signal:AbortSignal.timeout(30000)});
  if(!response.ok)throw new Error("Gemini API request failed with status "+response.status);
  const payload:any=await response.json();
