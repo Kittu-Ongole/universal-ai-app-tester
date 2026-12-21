@@ -8,7 +8,7 @@ permissions:
   contents: read
 concurrency:
   group: uaat-ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
