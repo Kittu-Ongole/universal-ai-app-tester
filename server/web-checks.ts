@@ -11,7 +11,7 @@ const blockedV4: Array<[number,number]> = [
 ];
 function ipv4Number(address:string):number {
  const parts=address.split(".");
- if(parts.length!==4||parts.some(part=>!/^\\d+$/.test(part)||Number(part)>255))return -1;
+ if(parts.length!==4||parts.some(part=>!/^\d+$/.test(part)||Number(part)>255))return -1;
  return parts.reduce((value,part)=>(value*256+Number(part))>>>0,0);
 }
 export function isPublicAddress(address:string):boolean {
