@@ -18,14 +18,10 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - name: Install dependencies reproducibly when lockfile is available
+      - name: Require reproducible dependency installation
         run: |
-          if [ -f package-lock.json ]; then
-            npm ci
-          else
-            echo 'WARNING: package-lock.json is not present yet. Run the Refresh dependency lockfile workflow.'
-            npm install
-          fi
+          test -f package-lock.json || { echo "package-lock.json is required. Run Refresh dependency lockfile."; exit 1; }
+          npm ci
       - name: Verify repository has no committed secrets
         run: |
           if git grep -nE '(AIza[0-9A-Za-z_-]{30,}|gh[pousr]_[A-Za-z0-9]{30,})' -- ':!package-lock.json'; then
