@@ -12,7 +12,7 @@ A phone-friendly workspace for drafting and reviewing app tests across web, Andr
 ## Deployment and secrets
 - Deploy the Node.js server and Vite build together using `npm run build` followed by `npm start`; the Express server serves the built UI and API from one origin.
 - Add `GOOGLE_AI_API_KEY` only in the hosting provider's server-side environment/secrets settings. Never add it to browser variables such as `VITE_*`, commit it, or send it in chat. Keep the deployment behind host-level authentication until app-level user authentication and abuse controls are implemented.
-- The default model is `gemini-3.8-flash`, selected as the free-tier-friendly stable option. Gemini 4 Neon may require higher-tier access, so it is not the default for this free-first project. Verify project access and quota with a live API plan test before production use.
+- The default model is `gemini-3.8-flash`, selected as the lower-cost starting option; actual free quota and availability depend on the Google project and region. Gemini 4 Neon may require higher-tier access, so it is not the default for this free-first project. Verify project access and quota with a live API plan test before production use.
 - Deployment secrets are added only after choosing a host, confirming the service is private/authenticated, and completing the security checklist.
 
 ## Run locally
