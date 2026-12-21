@@ -54,3 +54,30 @@ test("API health does not expose the Gemini API key",async({request})=>{
  expect(response.headers()["x-frame-options"]).toBe("DENY");
  expect(body).not.toContain("AIza");
 });
+
+test("UI rejects malformed URL without sending an API request",async({page})=>{
+ let apiCalls=0;
+ await page.route("**/api/plan",route=>{apiCalls++;return route.continue();});
+ await page.goto("/");
+ await page.getByLabel("Website URL").fill("not-a-url");
+ await page.getByRole("button",{name:"Prepare plan"}).click();
+ await expect(page.getByText(/valid public website URL/i)).toBeVisible();
+ expect(apiCalls).toBe(0);
+});
+test("UI does not create a fake test when planning API is unavailable",async({page})=>{
+ await page.route("**/api/plan",route=>route.abort());
+ await page.goto("/");
+ await page.getByLabel("Website URL").fill("https://example.com");
+ await page.getByRole("button",{name:"Prepare plan"}).click();
+ await expect(page.getByText(/No test was added/i)).toBeVisible();
+ await expect(page.getByText("Website review: example.com")).toHaveCount(0);
+});
+test("API rejects oversized goal input",async({request})=>{
+ const response=await request.post("http://127.0.0.1:8787/api/plan",{data:{url:"https://example.com",goal:"x".repeat(501)}});
+ expect(response.status()).toBe(400);
+});
+test("API rate limits repeated planning requests",async({request})=>{
+ let last;
+ for(let i=0;i<21;i++) last=await request.post("http://127.0.0.1:8787/api/plan",{data:{url:"https://example.com"}});
+ expect(last!.status()).toBe(429);
+});
