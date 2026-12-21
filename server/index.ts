@@ -25,15 +25,9 @@ function isPublicHttpUrl(value:string){
   const hostname=u.hostname.toLowerCase();
   const raw=hostname.startsWith("[")&&hostname.endsWith("]")?hostname.slice(1,-1):hostname;
   if(!raw||raw==="localhost"||raw.endsWith(".localhost")||raw.endsWith(".local"))return false;
-  const version=isIP(raw);
-  if(version===4){
-   const parts=raw.split(".").map(Number);
-   const [a,b]=parts;
-   if(a===0||a===10||a===100&&b>=64&&b<=127||a===127||a>=224||a===169&&b===254||a===172&&b>=16&&b<=31||a===192&&(b===0||b===168)||a===198&&(b===18||b===19||b===51)||a===203&&b===0)return false;
-  }
-  if(version===6){
-   if(raw==="::"||raw==="::1"||raw.startsWith("fc")||raw.startsWith("fd")||/^fe[89ab]/.test(raw)||raw.startsWith("::ffff:")||raw.startsWith("2001:db8:"))return false;
-  }
+  // This endpoint only drafts plans; it does not fetch the target. Reject all IP literals
+  // (including IPv6) so private, loopback and link-local addresses cannot be mistaken for domains.
+  if(hostname.includes(":")||isIP(raw)!==0)return false;
   return true;
  }catch{return false;}
 }
