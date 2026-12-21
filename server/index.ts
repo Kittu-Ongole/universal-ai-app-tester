@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { isIP } from "node:net";
 import { z } from "zod";
+import { parseGeminiPlan } from "./gemini.js";
 
 const app=express();
 app.disable("x-powered-by");
@@ -41,10 +42,7 @@ try{
  const response=await fetch("https://generativelanguage.googleapis.com/v1beta/interactions",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":process.env.GOOGLE_AI_API_KEY},body:JSON.stringify({model:modelName(),input:prompt,store:false,generation_config:{thinking_level:"low"}}),signal:AbortSignal.timeout(30000)});
  if(!response.ok)throw new Error("Gemini API request failed with status "+response.status);
  const payload:any=await response.json();
- const output=typeof payload.output_text==="string"?payload.output_text:(Array.isArray(payload.steps)?payload.steps.filter((step:any)=>step.type==="model_output").flatMap((step:any)=>Array.isArray(step.content)?step.content:[]).filter((part:any)=>part.type==="text").map((part:any)=>part.text).join("\n"):"");
- const raw=output.replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"").trim();
- const obj=JSON.parse(raw);
- const tests=z.array(z.object({title:z.string().max(100),steps:z.array(z.string().max(240)).max(8),priority:z.enum(["low","medium","high"])})).max(12).parse(obj.tests);
+ const tests=parseGeminiPlan(payload);
  res.json({source:"gemini",model:payload.model||modelName(),plan:tests});
 }catch{
  res.json({source:"built-in",model:null,plan:fallback,note:"Gemini was unavailable or returned an invalid plan; safe built-in checks are shown."});
