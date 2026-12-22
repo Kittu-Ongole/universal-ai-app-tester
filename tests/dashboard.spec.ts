@@ -248,7 +248,7 @@ test("manual test creation supports Android and iOS platform drafts",async({page
  await page.getByRole("button",{name:"Create draft"}).click();
  await expect(page.getByText("Android settings navigation review")).toBeVisible();
  const row=page.locator(".test-row").filter({hasText:"Android settings navigation review"});
- await expect(row.getByText("Android")).toBeVisible();
+ await expect(row.locator(".platform")).toHaveText("Android");
  await page.reload();
  await expect(page.getByText("Android settings navigation review")).toBeVisible();
 });
