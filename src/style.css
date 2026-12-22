@@ -205,3 +205,19 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 
 /* Real multi-project controls */
 .project-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.project-select{max-width:220px;min-width:150px;background:#151f34;border:1px solid #2a3853;color:#cbd6e9;border-radius:8px;padding:10px 32px 10px 13px;font-size:11px}.project-create{background:transparent;border:1px solid #334260;color:#aebbd2;border-radius:8px;padding:9px 12px;font-size:10px}.project-create:hover{background:#1a2540;color:white}.project-create:disabled{opacity:.45;cursor:not-allowed}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}@media(max-width:560px){.project-controls{width:100%}.project-select{flex:1;max-width:none}}
+
+
+/* Global project management controls and accessible create/rename dialog */
+.global-project-controls{display:flex;align-items:center;gap:6px;min-width:0}
+.global-project-controls .project-select{max-width:190px;min-width:112px;padding:8px 26px 8px 10px}
+.global-project-controls .project-create{padding:8px 10px;white-space:nowrap}
+.project-dialog-backdrop{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:18px;background:rgba(0,0,0,.68);backdrop-filter:blur(5px)}
+.project-dialog{width:min(100%,420px);padding:22px;border:1px solid #4a4a4a;border-radius:14px;background:#242424;box-shadow:0 24px 80px #0009}
+.project-dialog h2{margin:0 0 8px;font:750 19px Manrope;color:#f2f2f2}
+.project-dialog p{margin:0 0 18px;color:#aaa;font-size:12px;line-height:1.55}
+.project-dialog label{display:block;margin-bottom:7px;color:#d0d0d0;font-size:11px}
+.project-dialog input{width:100%;padding:11px 12px;border:1px solid #4a4a4a;border-radius:8px;background:#191919;color:#f2f2f2;font:inherit;font-size:13px}
+.project-dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+.project-dialog-actions button{min-height:36px;padding:0 13px}
+@media(max-width:760px){.topbar{gap:8px}.top-actions{gap:7px;min-width:0}.global-project-controls{gap:4px;max-width:72vw}.global-project-controls .project-select{max-width:34vw;min-width:82px;padding:7px 18px 7px 7px;font-size:9px}.global-project-controls .project-create{padding:7px 8px;font-size:9px}.global-project-controls .project-rename{display:none}.cloud-state{display:none}}
+@media(max-width:420px){.global-project-controls{max-width:68vw}.global-project-controls .project-select{max-width:30vw;min-width:72px}.avatar-button{flex:0 0 30px}}
