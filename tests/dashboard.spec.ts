@@ -302,18 +302,21 @@ test("suite rename updates membership and delete moves cases to Unassigned",asyn
 
 test("manual result form is clearly labelled and does not imply execution",async({page})=>{await page.goto("/");await page.getByRole("button",{name:"Record result for Homepage smoke test"}).click();await expect(page.getByText("This records your observation; it does not run the test.")).toBeVisible();await expect(page.getByLabel("Observed outcome")).toBeVisible();await expect(page.getByRole("button",{name:"Save manual result"})).toBeDisabled();});
 
-test("execution history keeps manual outcomes separate and exports only recorded entries",async({page})=>{
+test("execution history has a dedicated searchable and filterable workspace",async({page})=>{
  await page.goto("/");
+ await page.getByRole("button",{name:"Reports"}).click();
  await expect(page.getByRole("heading",{name:"Execution history"})).toBeVisible();
- await page.getByRole("button",{name:"Hide history"}).click();
- await expect(page.getByRole("heading",{name:"Execution history"})).toHaveCount(0);
- await page.getByRole("button",{name:"Show history"}).click();
- await expect(page.getByRole("heading",{name:"Execution history"})).toBeVisible();
+ await expect(page.getByRole("heading",{name:"Test with confidence."})).toBeHidden();
  await expect(page.getByText("No manual results recorded yet.")).toBeVisible();
  await expect(page.getByRole("button",{name:"Export CSV"})).toBeDisabled();
- await expect(page.getByText(/Automated runs are not connected yet/)).toBeVisible();
+ await expect(page.getByRole("button",{name:"All",exact:true})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Passed",exact:true})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Failed",exact:true})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Skipped",exact:true})).toBeVisible();
+ await expect(page.getByLabel("Search history")).toBeVisible();
+ await page.getByRole("button",{name:"Overview"}).click();
+ await expect(page.getByRole("heading",{name:"Test with confidence."})).toBeVisible();
 });
-
 test("testing studio navigation keeps secondary actions grouped", async ({ page }) => {
  await page.goto("/");
  await expect(page.getByRole("button",{name:"Overview"})).toBeVisible();
