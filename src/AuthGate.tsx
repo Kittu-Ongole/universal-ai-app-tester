@@ -10,6 +10,7 @@ type CloudProject = { id: string; name: string };
 type LocalTest = { id: number; name: string; platform: SupportedPlatform; status: "Ready" | "Needs review" | "Draft"; detail: string; suite: string };
 
 const LOCAL_KEY = "uaat.tests.v1";
+const projectStorageKey = (id: string) => `${LOCAL_KEY}:${id}`;
 
 function AuthCard({ children }: { children: ReactNode }) {
   return <main className="auth-shell"><section className="auth-card">{children}</section></main>;
@@ -59,7 +60,11 @@ export default function AuthGate() {
           if (!nextSession) {
             setProjectId("");
             lastSnapshot.current = "";
-            localStorage.removeItem(LOCAL_KEY);
+            for (let index = localStorage.length - 1; index >= 0; index -= 1) {
+              const key = localStorage.key(index);
+              if (key === LOCAL_KEY || key?.startsWith(`${LOCAL_KEY}:`)) localStorage.removeItem(key);
+            }
+            localStorage.removeItem("uaat.activeProjectId");
           }
         });
         subscription = listener.data.subscription;
@@ -87,7 +92,7 @@ export default function AuthGate() {
       return [{ id: Number(details.client_id), name: row.title, platform, status: status as LocalTest["status"],
         detail: details.detail, suite: typeof details.suite === "string" && details.suite.trim() ? details.suite.trim() : "Unassigned" }];
     });
-    localStorage.setItem(LOCAL_KEY, JSON.stringify(cloudTests));
+    localStorage.setItem(projectStorageKey(id), JSON.stringify(cloudTests));
     lastSnapshot.current = JSON.stringify(cloudTests);
     localStorage.setItem("uaat.activeProjectId", id);
     setProjectId(id);
@@ -124,7 +129,7 @@ export default function AuthGate() {
           return [{ id: Number(details.client_id), name: row.title, platform, status: status as LocalTest["status"],
             detail: details.detail, suite: typeof details.suite === "string" && details.suite.trim() ? details.suite.trim() : "Unassigned" }];
         });
-        localStorage.setItem(LOCAL_KEY, JSON.stringify(cloudTests));
+        localStorage.setItem(projectStorageKey(selected.id), JSON.stringify(cloudTests));
         lastSnapshot.current = JSON.stringify(cloudTests);
         localStorage.setItem("uaat.activeProjectId", selected.id);
         setProjectId(selected.id);
@@ -150,7 +155,7 @@ export default function AuthGate() {
     if (error) throw error;
     const created = data as CloudProject;
     setProjects(items => [...items, created]);
-    localStorage.setItem(LOCAL_KEY, "[]");
+    localStorage.setItem(projectStorageKey(created.id), "[]");
     lastSnapshot.current = "[]";
     localStorage.setItem("uaat.activeProjectId", created.id);
     setProjectId(created.id);
@@ -172,7 +177,7 @@ export default function AuthGate() {
 
   const syncWorkspace = useCallback(async () => {
     if (!client || !projectId || !session?.user || syncBusy.current) return;
-    const raw = localStorage.getItem(LOCAL_KEY);
+    const raw = localStorage.getItem(projectStorageKey(projectId));
     if (!raw || raw === lastSnapshot.current) return;
     let localTests: LocalTest[];
     try {
