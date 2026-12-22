@@ -162,8 +162,7 @@ export default function AuthGate() {
     if (!client || !session?.user || !name.trim()) return;
     const saved = await syncWorkspaceRef.current();
     if (!saved) {
-      setMessage("Project creation paused because the current project's latest changes could not be saved. Check the cloud connection and try again.");
-      return;
+      throw new Error("Project creation paused because the current project's latest changes could not be saved. Check the cloud connection and try again.");
     }
     const { data, error } = await client.from("projects").insert({ owner_id: session.user.id, name: name.trim().slice(0, 80) }).select("id,name").single();
     if (error) throw error;
