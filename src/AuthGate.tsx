@@ -158,6 +158,18 @@ export default function AuthGate() {
     setCloudStatus("New project created · " + created.name);
   }, [client, session?.user.id]);
 
+  const renameProject = useCallback(async (name: string) => {
+    if (!client || !session?.user || !projectId || !name.trim()) return;
+    const cleanName = name.trim().slice(0, 80);
+    const { data, error } = await client.from("projects").update({ name: cleanName })
+      .eq("id", projectId).eq("owner_id", session.user.id).select("id,name").single();
+    if (error) throw error;
+    const updated = data as CloudProject;
+    setProjects(items => items.map(item => item.id === updated.id ? updated : item));
+    setProjectName(updated.name);
+    setCloudStatus("Project renamed · " + updated.name);
+  }, [client, projectId, session?.user.id]);
+
   const syncWorkspace = useCallback(async () => {
     if (!client || !projectId || !session?.user || syncBusy.current) return;
     const raw = localStorage.getItem(LOCAL_KEY);
@@ -271,5 +283,5 @@ export default function AuthGate() {
     </button>
     <small className="auth-footnote">Your database access is restricted by account ownership policies. Never share your password or API keys.</small>
   </AuthCard>;
-  return <App key={projectId} client={client||undefined} projectId={projectId||undefined} projectName={projectName} projects={projects} onSelectProject={selectProject} onCreateProject={createProject} accountEmail={session?.user.email||""} isAuthenticated={Boolean(session)} onSignOut={()=>{void signOut();}}/>;
+  return <App key={projectId} client={client||undefined} projectId={projectId||undefined} projectName={projectName} projects={projects} onSelectProject={selectProject} onCreateProject={createProject} onRenameProject={renameProject} accountEmail={session?.user.email||""} isAuthenticated={Boolean(session)} onSignOut={()=>{void signOut();}}/>;
 }
