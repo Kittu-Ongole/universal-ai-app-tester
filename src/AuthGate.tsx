@@ -245,6 +245,12 @@ export default function AuthGate() {
         }
         lastSnapshot.current = raw;
         localStorage.setItem(`uaat.tests.synced.v1:${projectId}`, raw);
+        const latestLocalSnapshot = localStorage.getItem(projectStorageKey(projectId));
+        if (latestLocalSnapshot !== raw) {
+          localStorage.setItem(`uaat.tests.dirty.v1:${projectId}`, "true");
+          setCloudStatus("New changes were made during the save. Keeping them locally and retrying cloud sync.");
+          return false;
+        }
         localStorage.removeItem(`uaat.tests.dirty.v1:${projectId}`);
         setCloudStatus("All test-case changes saved to your cloud workspace.");
         return true;
