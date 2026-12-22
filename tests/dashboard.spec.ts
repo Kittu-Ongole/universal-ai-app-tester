@@ -203,3 +203,13 @@ test("search matches test details and platform, not only test names",async({page
  await expect(page.getByText("Android launch & navigation")).toBeVisible();
  await expect(page.getByText("Homepage smoke test")).toHaveCount(0);
 });
+
+
+test("public Supabase config endpoint never exposes a server secret",async({request})=>{
+ const response=await request.get("http://127.0.0.1:8787/api/config");
+ expect(response.ok()).toBeTruthy();
+ const config=await response.json();
+ expect(typeof config.configured).toBe("boolean");
+ expect(JSON.stringify(config)).not.toMatch(/service_role|sb_secret|SUPABASE_SECRET_KEY/i);
+ if(!config.configured) expect(Object.keys(config)).toEqual(["configured"]);
+});
