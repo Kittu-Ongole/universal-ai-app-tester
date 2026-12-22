@@ -6,7 +6,7 @@ import type { SupportedPlatform } from "./lib/platform";
 import App from "./App";
 
 type CloudTest = { id: string; title: string; platform: string; details: Record<string, unknown> };
-type LocalTest = { id: number; name: string; platform: SupportedPlatform; status: "Ready" | "Needs review" | "Draft"; detail: string };
+type LocalTest = { id: number; name: string; platform: SupportedPlatform; status: "Ready" | "Needs review" | "Draft"; detail: string; suite: string };
 
 const LOCAL_KEY = "uaat.tests.v1";
 
@@ -103,7 +103,8 @@ export default function AuthGate() {
             name: row.title,
             platform,
             status: status as LocalTest["status"],
-            detail: details.detail
+            detail: details.detail,
+            suite: typeof details.suite === "string" && details.suite.trim() ? details.suite.trim() : "Unassigned"
           }];
         });
         if (!active) return;
@@ -132,7 +133,7 @@ export default function AuthGate() {
       const parsed: unknown = JSON.parse(raw);
       if (!Array.isArray(parsed) || !parsed.every((item: any) => item && Number.isFinite(item.id)
         && typeof item.name === "string" && ["Web", "Android", "iOS"].includes(item.platform)
-        && ["Ready", "Needs review", "Draft"].includes(item.status) && typeof item.detail === "string")) return;
+        && ["Ready", "Needs review", "Draft"].includes(item.status) && typeof item.detail === "string" && (item.suite === undefined || typeof item.suite === "string"))) return;
       localTests = parsed as LocalTest[];
     } catch { return; }
     syncBusy.current = true;
@@ -152,7 +153,7 @@ export default function AuthGate() {
           project_id: projectId,
           title: test.name,
           platform: toDatabasePlatform(test.platform),
-          details: { client_id: test.id, status: test.status, detail: test.detail }
+          details: { client_id: test.id, status: test.status, detail: test.detail, suite: test.suite || "Unassigned" }
         };
         const result = previous
           ? await client.from("test_cases").update(payload).eq("id", previous.id)
