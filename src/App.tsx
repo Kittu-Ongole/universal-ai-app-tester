@@ -11,9 +11,9 @@ const initial:Test[]=[
 {id:2,name:"Sign-in validation",platform:"Web",status:"Needs review",detail:"Check empty fields and invalid credentials without submitting real data.",suite:"Core web"},
 {id:3,name:"Android launch & navigation",platform:"Android",status:"Draft",detail:"Launch app and verify the main navigation destinations.",suite:"Mobile"},
 {id:4,name:"iOS layout checklist",platform:"iOS",status:"Draft",detail:"Review safe areas, orientation and key screen layouts.",suite:"Mobile"}];
-function readStoredTests(storageKey:string):Test[]{
+export function readStoredTests(storageKey:string, storage:Pick<Storage,"getItem">=localStorage):Test[]{
  try{
-  const raw=localStorage.getItem(storageKey);
+  const raw=storage.getItem(storageKey);
   if(raw){
    const saved:unknown=JSON.parse(raw);
    if(Array.isArray(saved)&&saved.every((item)=>item&&typeof item.id==="number"&&typeof item.name==="string"&&["Web","Android","iOS"].includes(item.platform)&&["Ready","Needs review","Draft"].includes(item.status)&&typeof item.detail==="string")){
