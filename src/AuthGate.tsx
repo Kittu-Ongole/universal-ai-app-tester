@@ -94,9 +94,15 @@ export default function AuthGate() {
         detail: details.detail, suite: typeof details.suite === "string" && details.suite.trim() ? details.suite.trim() : "Unassigned" }];
     });
     const cloudSnapshot = JSON.stringify(cloudTests);
-    localStorage.setItem(projectStorageKey(id), cloudSnapshot);
+    const cacheKey = projectStorageKey(id);
+    const dirtyKey = `uaat.tests.dirty.v1:${id}`;
+    const hasPendingLocalChanges = localStorage.getItem(dirtyKey) === "true"
+      && localStorage.getItem(cacheKey) !== null;
+    if (!hasPendingLocalChanges) {
+      localStorage.setItem(cacheKey, cloudSnapshot);
+      localStorage.removeItem(dirtyKey);
+    }
     localStorage.setItem(`uaat.tests.synced.v1:${id}`, cloudSnapshot);
-    localStorage.removeItem(`uaat.tests.dirty.v1:${id}`);
     lastSnapshot.current = cloudSnapshot;
     localStorage.setItem("uaat.activeProjectId", id);
     setProjectId(id);
