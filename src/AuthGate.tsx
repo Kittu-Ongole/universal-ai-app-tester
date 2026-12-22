@@ -6,6 +6,7 @@ import type { SupportedPlatform } from "./lib/platform";
 import App from "./App";
 
 type CloudTest = { id: string; title: string; platform: string; details: Record<string, unknown> };
+type CloudProject = { id: string; name: string };
 type LocalTest = { id: number; name: string; platform: SupportedPlatform; status: "Ready" | "Needs review" | "Draft"; detail: string; suite: string };
 
 const LOCAL_KEY = "uaat.tests.v1";
@@ -24,6 +25,8 @@ export default function AuthGate() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [projectId, setProjectId] = useState("");
+  const [projects, setProjects] = useState<CloudProject[]>([]);
+  const [projectName, setProjectName] = useState("My first project");
   const [cloudStatus, setCloudStatus] = useState("Connecting secure workspace…");
   const syncBusy = useRef(false);
   const lastSnapshot = useRef("");
@@ -71,57 +74,88 @@ export default function AuthGate() {
     return () => { active = false; subscription?.unsubscribe(); };
   }, []);
 
+  const activateProject = useCallback(async (id: string) => {
+    if (!client) return;
+    const { data: rows, error } = await client.from("test_cases").select("id,title,platform,details").eq("project_id", id);
+    if (error) throw error;
+    const cloudTests = ((rows || []) as CloudTest[]).flatMap(row => {
+      const details = row.details || {};
+      const platform = normalizePlatform(row.platform);
+      const status = details.status;
+      if (!platform || !Number.isFinite(Number(details.client_id)) || typeof row.title !== "string"
+        || !["Ready", "Needs review", "Draft"].includes(String(status)) || typeof details.detail !== "string") return [];
+      return [{ id: Number(details.client_id), name: row.title, platform, status: status as LocalTest["status"],
+        detail: details.detail, suite: typeof details.suite === "string" && details.suite.trim() ? details.suite.trim() : "Unassigned" }];
+    });
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(cloudTests));
+    lastSnapshot.current = JSON.stringify(cloudTests);
+    localStorage.setItem("uaat.activeProjectId", id);
+    setProjectId(id);
+    setProjectName(projects.find(item => item.id === id)?.name || "Project");
+    setCloudStatus("Cloud workspace connected · " + (session?.user.email || "signed in"));
+  }, [client, projects, session?.user.email]);
+
   useEffect(() => {
     if (!client || !session?.user) return;
     let active = true;
-    async function hydrate() {
+    async function hydrateProjects() {
       try {
-        const { data: projects, error: projectError } = await client!
-          .from("projects").select("id,name").eq("owner_id", session!.user.id).order("created_at", { ascending: true }).limit(1);
-        if (projectError) throw projectError;
-        let project = projects?.[0];
-        if (!project) {
-          const created = await client!.from("projects")
-            .insert({ owner_id: session!.user.id, name: "My first project" })
-            .select("id,name").single();
+        const { data, error } = await client!.from("projects").select("id,name")
+          .eq("owner_id", session!.user.id).order("created_at", { ascending: true });
+        if (error) throw error;
+        let available = (data || []) as CloudProject[];
+        if (!available.length) {
+          const created = await client!.from("projects").insert({ owner_id: session!.user.id, name: "My first project" }).select("id,name").single();
           if (created.error) throw created.error;
-          project = created.data;
+          available = [created.data as CloudProject];
         }
-        const { data: rows, error: testsError } = await client!.from("test_cases")
-          .select("id,title,platform,details").eq("project_id", project.id);
+        if (!active) return;
+        setProjects(available);
+        const remembered = localStorage.getItem("uaat.activeProjectId");
+        const selected = available.find(item => item.id === remembered) || available[0];
+        const { data: rows, error: testsError } = await client!.from("test_cases").select("id,title,platform,details").eq("project_id", selected.id);
         if (testsError) throw testsError;
-        const cloudTests = (rows || []).flatMap((row: CloudTest) => {
+        const cloudTests = ((rows || []) as CloudTest[]).flatMap(row => {
           const details = row.details || {};
           const platform = normalizePlatform(row.platform);
           const status = details.status;
-          if (!platform || !Number.isFinite(Number(details.client_id))
-            || typeof row.title !== "string"
-            || !["Ready", "Needs review", "Draft"].includes(String(status))
-            || typeof details.detail !== "string") return [];
-          return [{
-            id: Number(details.client_id),
-            name: row.title,
-            platform,
-            status: status as LocalTest["status"],
-            detail: details.detail,
-            suite: typeof details.suite === "string" && details.suite.trim() ? details.suite.trim() : "Unassigned"
-          }];
+          if (!platform || !Number.isFinite(Number(details.client_id)) || typeof row.title !== "string"
+            || !["Ready", "Needs review", "Draft"].includes(String(status)) || typeof details.detail !== "string") return [];
+          return [{ id: Number(details.client_id), name: row.title, platform, status: status as LocalTest["status"],
+            detail: details.detail, suite: typeof details.suite === "string" && details.suite.trim() ? details.suite.trim() : "Unassigned" }];
         });
-        if (!active) return;
-        setProjectId(project.id);
-        if (cloudTests.length) {
-          localStorage.setItem(LOCAL_KEY, JSON.stringify(cloudTests));
-          lastSnapshot.current = JSON.stringify(cloudTests);
-        } else {
-          lastSnapshot.current = "";
-        }
+        localStorage.setItem(LOCAL_KEY, JSON.stringify(cloudTests));
+        lastSnapshot.current = JSON.stringify(cloudTests);
+        localStorage.setItem("uaat.activeProjectId", selected.id);
+        setProjectId(selected.id);
+        setProjectName(selected.name);
         setCloudStatus("Cloud workspace connected · " + (session!.user.email || "signed in"));
       } catch (error) {
         if (active) setMessage(error instanceof Error ? error.message : "Could not load your cloud workspace.");
       }
     }
-    void hydrate();
+    void hydrateProjects();
     return () => { active = false; };
+  }, [client, session?.user.id]);
+
+  const selectProject = useCallback(async (id: string) => {
+    if (!projects.some(item => item.id === id) || id === projectId) return;
+    try { await activateProject(id); }
+    catch (error) { setMessage(error instanceof Error ? error.message : "Could not switch projects."); }
+  }, [activateProject, projectId, projects]);
+
+  const createProject = useCallback(async (name: string) => {
+    if (!client || !session?.user || !name.trim()) return;
+    const { data, error } = await client.from("projects").insert({ owner_id: session.user.id, name: name.trim().slice(0, 80) }).select("id,name").single();
+    if (error) throw error;
+    const created = data as CloudProject;
+    setProjects(items => [...items, created]);
+    localStorage.setItem(LOCAL_KEY, "[]");
+    lastSnapshot.current = "[]";
+    localStorage.setItem("uaat.activeProjectId", created.id);
+    setProjectId(created.id);
+    setProjectName(created.name);
+    setCloudStatus("New project created · " + created.name);
   }, [client, session?.user.id]);
 
   const syncWorkspace = useCallback(async () => {
@@ -237,5 +271,5 @@ export default function AuthGate() {
     </button>
     <small className="auth-footnote">Your database access is restricted by account ownership policies. Never share your password or API keys.</small>
   </AuthCard>;
-  return <App client={client||undefined} projectId={projectId||undefined} accountEmail={session?.user.email||""} isAuthenticated={Boolean(session)} onSignOut={()=>{void signOut();}}/>;
+  return <App key={projectId} client={client||undefined} projectId={projectId||undefined} projectName={projectName} projects={projects} onSelectProject={selectProject} onCreateProject={createProject} accountEmail={session?.user.email||""} isAuthenticated={Boolean(session)} onSignOut={()=>{void signOut();}}/>;
 }
