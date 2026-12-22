@@ -184,8 +184,6 @@ test("test case deletion requires explicit confirmation",async({page})=>{
  await expect(page.getByRole("alert")).toContainText("Delete this test case");
  await page.getByRole("button",{name:"Cancel"}).click();
  await expect(page.getByText("Homepage smoke test")).toBeVisible();
- await page.locator(".test-row").first().locator("details.row-more summary").click();
-
  await page.getByRole("button",{name:"Delete",exact:true}).click();
 
  await page.locator(".delete-confirm-button").click();
