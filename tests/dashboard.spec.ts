@@ -223,3 +223,17 @@ test("public Supabase config endpoint never exposes a server secret",async({requ
   expect(typeof config.publishableKey).toBe("string");
  }
 });
+
+
+test("user can create a manual test case as a draft",async({page})=>{
+ await page.goto("/");
+ await page.getByRole("button",{name:/New test/i}).click();
+ await page.getByLabel("Test name").fill("Checkout flow review");
+ await page.getByLabel("Platform").selectOption("Web");
+ await page.getByLabel("Test details").fill("Review cart summary and checkout navigation.");
+ await page.getByRole("button",{name:"Create draft"}).click();
+ await expect(page.getByText("Checkout flow review")).toBeVisible();
+ await expect(page.getByText("New test case saved as a draft. No test was executed.")).toBeVisible();
+ await page.reload();
+ await expect(page.getByText("Checkout flow review")).toBeVisible();
+});
