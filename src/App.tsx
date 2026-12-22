@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Activity, ArrowUpRight, Bot, CheckCircle2, CircleHelp, Cloud, Code2, FileText, Filter, Download, FlaskConical, Globe2, Laptop, Search, ShieldCheck, Smartphone, Sparkles, Terminal, Wifi, UserRound, Settings, LogOut } from "lucide-react";
 type Platform="All"|"Web"|"Android"|"iOS";
@@ -11,11 +11,46 @@ const initial:Test[]=[
 {id:2,name:"Sign-in validation",platform:"Web",status:"Needs review",detail:"Check empty fields and invalid credentials without submitting real data.",suite:"Core web"},
 {id:3,name:"Android launch & navigation",platform:"Android",status:"Draft",detail:"Launch app and verify the main navigation destinations.",suite:"Mobile"},
 {id:4,name:"iOS layout checklist",platform:"iOS",status:"Draft",detail:"Review safe areas, orientation and key screen layouts.",suite:"Mobile"}];
+function readStoredTests(storageKey:string):Test[]{
+ try{
+  const raw=localStorage.getItem(storageKey);
+  if(raw){
+   const saved:unknown=JSON.parse(raw);
+   if(Array.isArray(saved)&&saved.every((item)=>item&&typeof item.id==="number"&&typeof item.name==="string"&&["Web","Android","iOS"].includes(item.platform)&&["Ready","Needs review","Draft"].includes(item.status)&&typeof item.detail==="string")){
+    return (saved as Test[]).map(item=>({...item,suite:typeof item.suite==="string"&&item.suite.trim()?item.suite.trim():"Unassigned"}));
+   }
+  }
+ }catch{/* Ignore unavailable or invalid local storage. */}
+ return initial;
+}
 function escapeHtml(value:string){return value.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\"/g,"&quot;").replace(/'/g,"&#39;");}
 export default function App({client,projectId,projectName="My first project",projects=[],onSelectProject,onCreateProject,onRenameProject,accountEmail,onSignOut,isAuthenticated=false}:AppProps={}){
 const testStorageKey=projectId?`uaat.tests.v1:${projectId}`:"uaat.tests.v1";
-const [tests,setTests]=useState<Test[]>(()=>{try{const raw=localStorage.getItem(testStorageKey);if(raw){const saved:unknown=JSON.parse(raw);if(Array.isArray(saved)&&saved.every((item)=>item&&typeof item.id==="number"&&typeof item.name==="string"&&["Web","Android","iOS"].includes(item.platform)&&["Ready","Needs review","Draft"].includes(item.status)&&typeof item.detail==="string"))return (saved as Test[]).map(item=>({...item,suite:typeof item.suite==="string"&&item.suite.trim()?item.suite.trim():"Unassigned"}));}}catch{/* Ignore unavailable or invalid local storage. */}return initial;}),[filter,setFilter]=useState<Platform>("All"),[suiteFilter,setSuiteFilter]=useState("All suites"),[query,setQuery]=useState(""),[url,setUrl]=useState(""),[notice,setNotice]=useState(""),[selectedTestId,setSelectedTestId]=useState<number|null>(null),[editedName,setEditedName]=useState(""),[editedDetail,setEditedDetail]=useState(""),[deleteTestId,setDeleteTestId]=useState<number|null>(null),[showCreate,setShowCreate]=useState(false),[newName,setNewName]=useState(""),[newDetail,setNewDetail]=useState(""),[newPlatform,setNewPlatform]=useState<Exclude<Platform,"All">>(()=>{const saved=localStorage.getItem("uaat.settings.defaultPlatform");return saved==="Android"||saved==="iOS"?saved:"Web";}),[newSuite,setNewSuite]=useState("Core web"),[showReports,setShowReports]=useState(true),[activeSection,setActiveSection]=useState("overview"),[recordingTestId,setRecordingTestId]=useState<number|null>(null),[manualStatus,setManualStatus]=useState<"passed"|"failed"|"skipped">("passed"),[manualNotes,setManualNotes]=useState(""),[runs,setRuns]=useState<ManualRun[]>([]),[savingRun,setSavingRun]=useState(false),[historyFilter,setHistoryFilter]=useState<"all"|"passed"|"failed"|"skipped">("all"),[historyQuery,setHistoryQuery]=useState(""),[defaultPlatform,setDefaultPlatform]=useState(()=>localStorage.getItem("uaat.settings.defaultPlatform")||"Web"),[confirmBeforeDelete,setConfirmBeforeDelete]=useState(localStorage.getItem("uaat.settings.confirmDelete")!=="false"),[projectDialogMode,setProjectDialogMode]=useState<"create"|"rename"|null>(null),[projectDialogName,setProjectDialogName]=useState(""),[projectDialogBusy,setProjectDialogBusy]=useState(false);
-useEffect(()=>{try{const raw=JSON.stringify(tests);localStorage.setItem(testStorageKey,raw);if(projectId){const synced=localStorage.getItem(`uaat.tests.synced.v1:${projectId}`);const dirtyKey=`uaat.tests.dirty.v1:${projectId}`;if(synced!==raw)localStorage.setItem(dirtyKey,"true");else localStorage.removeItem(dirtyKey);}}catch{setNotice("Browser storage is unavailable. Test changes will remain only for this session.");}},[tests,testStorageKey,projectId]);
+const activeStorageKeyRef=useRef(testStorageKey);
+const [tests,setTests]=useState<Test[]>(()=>readStoredTests(testStorageKey)),[filter,setFilter]=useState<Platform>("All"),[suiteFilter,setSuiteFilter]=useState("All suites"),[query,setQuery]=useState(""),[url,setUrl]=useState(""),[notice,setNotice]=useState(""),[selectedTestId,setSelectedTestId]=useState<number|null>(null),[editedName,setEditedName]=useState(""),[editedDetail,setEditedDetail]=useState(""),[deleteTestId,setDeleteTestId]=useState<number|null>(null),[showCreate,setShowCreate]=useState(false),[newName,setNewName]=useState(""),[newDetail,setNewDetail]=useState(""),[newPlatform,setNewPlatform]=useState<Exclude<Platform,"All">>(()=>{const saved=localStorage.getItem("uaat.settings.defaultPlatform");return saved==="Android"||saved==="iOS"?saved:"Web";}),[newSuite,setNewSuite]=useState("Core web"),[showReports,setShowReports]=useState(true),[activeSection,setActiveSection]=useState("overview"),[recordingTestId,setRecordingTestId]=useState<number|null>(null),[manualStatus,setManualStatus]=useState<"passed"|"failed"|"skipped">("passed"),[manualNotes,setManualNotes]=useState(""),[runs,setRuns]=useState<ManualRun[]>([]),[savingRun,setSavingRun]=useState(false),[historyFilter,setHistoryFilter]=useState<"all"|"passed"|"failed"|"skipped">("all"),[historyQuery,setHistoryQuery]=useState(""),[defaultPlatform,setDefaultPlatform]=useState(()=>localStorage.getItem("uaat.settings.defaultPlatform")||"Web"),[confirmBeforeDelete,setConfirmBeforeDelete]=useState(localStorage.getItem("uaat.settings.confirmDelete")!=="false"),[projectDialogMode,setProjectDialogMode]=useState<"create"|"rename"|null>(null),[projectDialogName,setProjectDialogName]=useState(""),[projectDialogBusy,setProjectDialogBusy]=useState(false);
+useEffect(()=>{
+ if(activeStorageKeyRef.current!==testStorageKey){
+  activeStorageKeyRef.current=testStorageKey;
+  setTests(readStoredTests(testStorageKey));
+  setSelectedTestId(null);
+  setDeleteTestId(null);
+  setRecordingTestId(null);
+  setFilter("All");
+  setSuiteFilter("All suites");
+  setQuery("");
+  return;
+ }
+ try{
+  const raw=JSON.stringify(tests);
+  localStorage.setItem(testStorageKey,raw);
+  if(projectId){
+   const synced=localStorage.getItem(`uaat.tests.synced.v1:${projectId}`);
+   const dirtyKey=`uaat.tests.dirty.v1:${projectId}`;
+   if(synced!==raw)localStorage.setItem(dirtyKey,"true");
+   else localStorage.removeItem(dirtyKey);
+  }
+ }catch{setNotice("Browser storage is unavailable. Test changes will remain only for this session.");}
+},[tests,testStorageKey,projectId]);
 useEffect(()=>{let active=true;async function loadRuns(){if(!client||!projectId){setRuns([]);return;}const {data,error}=await client.from("execution_runs").select("id,test_case_id,status,source,started_at,completed_at,summary,metadata").eq("project_id",projectId).eq("source","manual").order("created_at",{ascending:false}).limit(100);if(!active)return;if(error){setNotice("Could not load manual execution history. Check your cloud connection.");return;}setRuns((data||[]) as ManualRun[]);}void loadRuns();return()=>{active=false;};},[client,projectId]);
 async function saveManualResult(){if(!client||!projectId||recordingTestId===null)return;const test=tests.find(item=>item.id===recordingTestId);if(!test)return;setSavingRun(true);try{const {data:caseRows,error:caseError}=await client.from("test_cases").select("id,details").eq("project_id",projectId);if(caseError)throw caseError;const caseRow=(caseRows||[]).find(row=>Number((row.details as Record<string,unknown>|null)?.client_id)===recordingTestId);const now=new Date().toISOString();const {data,error}=await client.from("execution_runs").insert({project_id:projectId,test_case_id:caseRow?.id??null,status:manualStatus,source:"manual",started_at:now,completed_at:now,summary:manualNotes.trim()||("Manually recorded "+manualStatus+" result."),metadata:{manual_entry:true,client_test_id:recordingTestId,test_name:test.name,platform:test.platform,suite:test.suite}}).select("id,test_case_id,status,source,started_at,completed_at,summary,metadata").single();if(error)throw error;setRuns(items=>[data as ManualRun,...items]);setRecordingTestId(null);setManualNotes("");setNotice("Manual result saved to cloud history. No automated test was run.");}catch(error){setNotice(error instanceof Error?error.message:"Could not save the manual result.");}finally{setSavingRun(false);}}
 function goToSection(section:string){setActiveSection(section);window.scrollTo({top:0,behavior:"smooth"});if(section==="reports")setShowReports(true);}
