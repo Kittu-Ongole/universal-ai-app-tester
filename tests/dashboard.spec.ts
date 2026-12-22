@@ -313,3 +313,15 @@ test("execution history keeps manual outcomes separate and exports only recorded
  await expect(page.getByRole("button",{name:"Export CSV"})).toBeDisabled();
  await expect(page.getByText(/Automated runs are not connected yet/)).toBeVisible();
 });
+
+test("testing studio navigation keeps secondary actions grouped", async ({ page }) => {
+ await page.goto("/");
+ await expect(page.getByRole("button",{name:"Overview"})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Test cases"})).toBeVisible();
+ await expect(page.locator("#studio-suites")).not.toHaveAttribute("open", "");
+ await page.getByRole("button",{name:"Test suites"}).click();
+ await expect(page.locator("#studio-suites")).toBeInViewport();
+ await expect(page.locator("#studio-suites")).not.toHaveAttribute("open", "");
+ await page.getByRole("button",{name:"Reports"}).click();
+ await expect(page.getByRole("heading",{name:"Execution history"})).toBeVisible();
+});
