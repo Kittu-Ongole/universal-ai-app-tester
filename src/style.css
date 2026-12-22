@@ -184,3 +184,18 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
  .sidebar .nav svg{width:17px;height:17px}
  .welcome h1{font-size:29px}
 }
+
+
+/* Single active workspace: show only the selected navigation destination */
+.workspace-page-heading{margin:4px 0 24px;padding-bottom:20px;border-bottom:1px solid #383838}
+.workspace-page-heading h1{margin:10px 0 7px;font-size:clamp(28px,3.2vw,38px);letter-spacing:-1.1px}
+.workspace-page-heading p{margin:0;color:#a3a3a3;font-size:12px;line-height:1.6}
+#studio-workspace>.welcome{margin-bottom:6px}
+#studio-workspace>.reports-panel{margin-top:0}
+#studio-workspace>.runner-note{margin-top:0}
+#studio-workspace>.suite-details{margin-top:0}
+#studio-workspace>.tests-heading{margin-top:0}
+@media(max-width:760px){
+ .workspace-page-heading{margin-top:0;padding-bottom:16px}
+ #studio-workspace{padding-top:22px}
+}
