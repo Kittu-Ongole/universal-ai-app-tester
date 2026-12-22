@@ -298,3 +298,6 @@ test("suite rename updates membership and delete moves cases to Unassigned",asyn
  await expect(page.getByText("Suite: Unassigned").first()).toBeVisible();
  await expect(page.getByRole("button",{name:"Delete suite Core experience"})).toHaveCount(0);
 });
+
+
+test("manual result form is clearly labelled and does not imply execution",async({page})=>{await page.goto("/");await page.getByRole("button",{name:"Record result for Homepage smoke test"}).click();await expect(page.getByText("This records your observation; it does not run the test.")).toBeVisible();await expect(page.getByLabel("Observed outcome")).toBeVisible();await expect(page.getByRole("button",{name:"Save manual result"})).toBeDisabled();});
