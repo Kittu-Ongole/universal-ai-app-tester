@@ -304,7 +304,10 @@ test("manual result form is clearly labelled and does not imply execution",async
 
 test("execution history keeps manual outcomes separate and exports only recorded entries",async({page})=>{
  await page.goto("/");
- await page.getByRole("button",{name:"Reports"}).click();
+ await expect(page.getByRole("heading",{name:"Execution history"})).toBeVisible();
+ await page.getByRole("button",{name:"Hide history"}).click();
+ await expect(page.getByRole("heading",{name:"Execution history"})).toHaveCount(0);
+ await page.getByRole("button",{name:"Show history"}).click();
  await expect(page.getByRole("heading",{name:"Execution history"})).toBeVisible();
  await expect(page.getByText("No manual results recorded yet.")).toBeVisible();
  await expect(page.getByRole("button",{name:"Export CSV"})).toBeDisabled();
