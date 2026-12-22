@@ -211,5 +211,15 @@ test("public Supabase config endpoint never exposes a server secret",async({requ
  const config=await response.json();
  expect(typeof config.configured).toBe("boolean");
  expect(JSON.stringify(config)).not.toMatch(/service_role|sb_secret|SUPABASE_SECRET_KEY/i);
- if(!config.configured) expect(Object.keys(config)).toEqual(["configured"]);
+ if(!config.configured){
+  expect(Object.keys(config).sort()).toEqual(["configured","diagnostics"]);
+  expect(config.diagnostics).toMatchObject({
+   urlPresent: expect.any(Boolean),
+   urlValid: expect.any(Boolean),
+   publishableKeyPresent: expect.any(Boolean)
+  });
+ } else {
+  expect(config.url).toMatch(/^https:\/\//);
+  expect(typeof config.publishableKey).toBe("string");
+ }
 });
