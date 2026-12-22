@@ -30,6 +30,7 @@ export default function AuthGate() {
   const [projectName, setProjectName] = useState("My first project");
   const [cloudStatus, setCloudStatus] = useState("Connecting secure workspace…");
   const syncInFlight = useRef<Promise<boolean> | null>(null);
+  const syncWorkspaceRef = useRef<() => Promise<boolean>>(async () => true);
   const lastSnapshot = useRef("");
 
   useEffect(() => {
@@ -146,7 +147,7 @@ export default function AuthGate() {
   const selectProject = useCallback(async (id: string) => {
     if (!projects.some(item => item.id === id) || id === projectId) return;
     try {
-      const saved = await syncWorkspace();
+      const saved = await syncWorkspaceRef.current();
       if (!saved) {
         setMessage("Project switch paused because the current project's latest changes could not be saved. Check the cloud connection and try again.");
         return;
@@ -155,7 +156,7 @@ export default function AuthGate() {
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not switch projects.");
     }
-  }, [activateProject, projectId, projects, syncWorkspace]);
+  }, [activateProject, projectId, projects]);
 
   const createProject = useCallback(async (name: string) => {
     if (!client || !session?.user || !name.trim()) return;
@@ -243,6 +244,8 @@ export default function AuthGate() {
       if (syncInFlight.current === task) syncInFlight.current = null;
     }
   }, [client, projectId, session?.user.id]);
+
+  syncWorkspaceRef.current = syncWorkspace;
 
   useEffect(() => {
     if (mode !== "workspace" || !projectId) return;
