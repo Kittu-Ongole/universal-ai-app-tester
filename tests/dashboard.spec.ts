@@ -353,11 +353,12 @@ test("testing studio navigation keeps secondary actions grouped", async ({ page 
  await expect(page.getByRole("heading",{name:"Execution history"})).toBeVisible();
 });
 
-test("project controls never pretend to switch projects in local preview",async({page})=>{
+test("cloud project controls stay hidden in local preview",async({page})=>{
  await page.goto("/");
- const project=page.getByLabel("Active project");
- await expect(project).toBeVisible();
- await expect(project).toBeDisabled();
- await expect(page.getByRole("button",{name:/New project/i})).toBeDisabled();
- await expect(project.locator("option")).toHaveCount(1);
+ await expect(page.locator("#active-project")).toHaveCount(0);
+ await expect(page.getByRole("button",{name:/New project/i})).toHaveCount(0);
+ await page.getByRole("button",{name:"Reports"}).click();
+ await expect(page.locator("#active-project")).toHaveCount(0);
+ await page.getByRole("button",{name:"Profile & settings"}).click();
+ await expect(page.locator("#active-project")).toHaveCount(0);
 });
