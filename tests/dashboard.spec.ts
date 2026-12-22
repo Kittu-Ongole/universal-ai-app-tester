@@ -269,7 +269,7 @@ test("test suites group test cases and filter the library",async({page})=>{
  await page.goto("/");
  await expect(page.getByRole("heading",{name:"Test suites"})).toBeVisible();
  await expect(page.locator("button.suite-chip").filter({hasText:"Core web"})).toBeVisible();
- await page.getByRole("button",{name:/Mobile/}).click();
+ await page.locator("button.suite-chip").filter({hasText:"Mobile"}).click();
  await expect(page.getByText("Android launch & navigation")).toBeVisible();
  await expect(page.getByText("Homepage smoke test")).toHaveCount(0);
 });
