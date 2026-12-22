@@ -29,7 +29,7 @@ export default function AuthGate() {
   const [projects, setProjects] = useState<CloudProject[]>([]);
   const [projectName, setProjectName] = useState("My first project");
   const [cloudStatus, setCloudStatus] = useState("Connecting secure workspace…");
-  const syncBusy = useRef(false);
+  const syncInFlight = useRef<Promise<boolean> | null>(null);
   const lastSnapshot = useRef("");
 
   useEffect(() => {
@@ -145,9 +145,17 @@ export default function AuthGate() {
 
   const selectProject = useCallback(async (id: string) => {
     if (!projects.some(item => item.id === id) || id === projectId) return;
-    try { await activateProject(id); }
-    catch (error) { setMessage(error instanceof Error ? error.message : "Could not switch projects."); }
-  }, [activateProject, projectId, projects]);
+    try {
+      const saved = await syncWorkspace();
+      if (!saved) {
+        setMessage("Project switch paused because the current project's latest changes could not be saved. Check the cloud connection and try again.");
+        return;
+      }
+      await activateProject(id);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not switch projects.");
+    }
+  }, [activateProject, projectId, projects, syncWorkspace]);
 
   const createProject = useCallback(async (name: string) => {
     if (!client || !session?.user || !name.trim()) return;
@@ -175,53 +183,64 @@ export default function AuthGate() {
     setCloudStatus("Project renamed · " + updated.name);
   }, [client, projectId, session?.user.id]);
 
-  const syncWorkspace = useCallback(async () => {
-    if (!client || !projectId || !session?.user || syncBusy.current) return;
+  const syncWorkspace = useCallback(async (): Promise<boolean> => {
+    if (!client || !projectId || !session?.user) return true;
+    if (syncInFlight.current) return syncInFlight.current;
+
     const raw = localStorage.getItem(projectStorageKey(projectId));
-    if (!raw || raw === lastSnapshot.current) return;
+    if (!raw || raw === lastSnapshot.current) return true;
     let localTests: LocalTest[];
     try {
       const parsed: unknown = JSON.parse(raw);
       if (!Array.isArray(parsed) || !parsed.every((item: any) => item && Number.isFinite(item.id)
         && typeof item.name === "string" && ["Web", "Android", "iOS"].includes(item.platform)
-        && ["Ready", "Needs review", "Draft"].includes(item.status) && typeof item.detail === "string" && (item.suite === undefined || typeof item.suite === "string"))) return;
+        && ["Ready", "Needs review", "Draft"].includes(item.status) && typeof item.detail === "string" && (item.suite === undefined || typeof item.suite === "string"))) return false;
       localTests = parsed as LocalTest[];
-    } catch { return; }
-    syncBusy.current = true;
+    } catch { return false; }
+
+    const task = (async (): Promise<boolean> => {
+      try {
+        const { data: rows, error } = await client.from("test_cases")
+          .select("id,title,platform,details").eq("project_id", projectId);
+        if (error) throw error;
+        const existing = new Map<number, CloudTest>();
+        for (const row of (rows || []) as CloudTest[]) {
+          const id = Number(row.details?.client_id);
+          if (Number.isFinite(id)) existing.set(id, row);
+        }
+        const localIds = new Set(localTests.map(test => test.id));
+        for (const test of localTests) {
+          const previous = existing.get(test.id);
+          const payload = {
+            project_id: projectId,
+            title: test.name,
+            platform: toDatabasePlatform(test.platform),
+            details: { client_id: test.id, status: test.status, detail: test.detail, suite: test.suite || "Unassigned" }
+          };
+          const result = previous
+            ? await client.from("test_cases").update(payload).eq("id", previous.id)
+            : await client.from("test_cases").insert(payload);
+          if (result.error) throw result.error;
+        }
+        const removed = [...existing.entries()].filter(([id]) => !localIds.has(id)).map(([, row]) => row.id);
+        if (removed.length) {
+          const { error: deleteError } = await client.from("test_cases").delete().in("id", removed);
+          if (deleteError) throw deleteError;
+        }
+        lastSnapshot.current = raw;
+        setCloudStatus("All test-case changes saved to your cloud workspace.");
+        return true;
+      } catch (error) {
+        setCloudStatus(error instanceof Error ? "Cloud save needs attention: " + error.message : "Cloud save needs attention.");
+        return false;
+      }
+    })();
+
+    syncInFlight.current = task;
     try {
-      const { data: rows, error } = await client.from("test_cases")
-        .select("id,title,platform,details").eq("project_id", projectId);
-      if (error) throw error;
-      const existing = new Map<number, CloudTest>();
-      for (const row of (rows || []) as CloudTest[]) {
-        const id = Number(row.details?.client_id);
-        if (Number.isFinite(id)) existing.set(id, row);
-      }
-      const localIds = new Set(localTests.map(test => test.id));
-      for (const test of localTests) {
-        const previous = existing.get(test.id);
-        const payload = {
-          project_id: projectId,
-          title: test.name,
-          platform: toDatabasePlatform(test.platform),
-          details: { client_id: test.id, status: test.status, detail: test.detail, suite: test.suite || "Unassigned" }
-        };
-        const result = previous
-          ? await client.from("test_cases").update(payload).eq("id", previous.id)
-          : await client.from("test_cases").insert(payload);
-        if (result.error) throw result.error;
-      }
-      const removed = [...existing.entries()].filter(([id]) => !localIds.has(id)).map(([, row]) => row.id);
-      if (removed.length) {
-        const { error: deleteError } = await client.from("test_cases").delete().in("id", removed);
-        if (deleteError) throw deleteError;
-      }
-      lastSnapshot.current = raw;
-      setCloudStatus("All test-case changes saved to your cloud workspace.");
-    } catch (error) {
-      setCloudStatus(error instanceof Error ? "Cloud save needs attention: " + error.message : "Cloud save needs attention.");
+      return await task;
     } finally {
-      syncBusy.current = false;
+      if (syncInFlight.current === task) syncInFlight.current = null;
     }
   }, [client, projectId, session?.user.id]);
 
