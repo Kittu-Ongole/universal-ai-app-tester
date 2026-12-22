@@ -263,3 +263,38 @@ test("manual test creation prevents saving incomplete drafts",async({page})=>{
  await page.getByLabel("Test details").fill("A test with enough detail to save.");
  await expect(create).toBeEnabled();
 });
+
+ 
+test("test suites group test cases and filter the library",async({page})=>{
+ await page.goto("/");
+ await expect(page.getByRole("heading",{name:"Test suites"})).toBeVisible();
+ await expect(page.getByRole("button",{name:/Core web/})).toBeVisible();
+ await page.getByRole("button",{name:/Mobile/}).click();
+ await expect(page.getByText("Android launch & navigation")).toBeVisible();
+ await expect(page.getByText("Homepage smoke test")).toHaveCount(0);
+});
+ 
+test("new test can be assigned to a suite and persists after reload",async({page})=>{
+ await page.goto("/");
+ await page.getByRole("button",{name:/New test/i}).click();
+ await page.getByLabel("Test name").fill("Payment confirmation review");
+ await page.getByLabel("Platform").selectOption("Web");
+ await page.getByLabel("Test suite").selectOption("Core web");
+ await page.getByLabel("Test details").fill("Review the payment confirmation screen without submitting a transaction.");
+ await page.getByRole("button",{name:"Create draft"}).click();
+ const row=page.locator(".test-row").filter({hasText:"Payment confirmation review"});
+ await expect(row.getByText("Suite: Core web")).toBeVisible();
+ await page.reload();
+ await expect(page.getByText("Payment confirmation review")).toBeVisible();
+});
+ 
+test("suite rename updates membership and delete moves cases to Unassigned",async({page})=>{
+ await page.goto("/");
+ page.once("dialog",dialog=>dialog.accept("Core experience"));
+ await page.getByRole("button",{name:"Rename suite Core web"}).click();
+ await expect(page.getByRole("button",{name:/Core experience/})).toBeVisible();
+ page.once("dialog",dialog=>dialog.accept());
+ await page.getByRole("button",{name:"Delete suite Core experience"}).click();
+ await expect(page.getByText("Suite: Unassigned").first()).toBeVisible();
+ await expect(page.getByRole("button",{name:"Delete suite Core experience"})).toHaveCount(0);
+});
