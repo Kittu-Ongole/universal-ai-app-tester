@@ -127,8 +127,7 @@ test("draft report export downloads JSON and marks checks as not executed",async
 test("generated draft checks persist after a page reload",async({page})=>{
  await page.route("**/api/plan",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({source:"built-in",plan:[{title:"Persisted homepage check",steps:["Check the page title"],priority:"high"}]})}));
  await page.goto("/");
- await page.getByRole("button",{name:"Test cases"}).click();
- await page.getByLabel("Website URL").fill("https://example.com");
+  await page.getByLabel("Website URL").fill("https://example.com");
  await page.getByRole("button",{name:"Prepare plan"}).click();
  await expect(page.getByText("Persisted homepage check")).toBeVisible();
  await page.reload();
@@ -154,6 +153,7 @@ test("test details can be edited and remain after reload",async({page})=>{
  await page.getByRole("button",{name:"Save changes"}).click();
  await expect(page.getByText("Updated check: verify heading and navigation remain available.")).toBeVisible();
  await page.reload();
+ await page.getByRole("button",{name:"Test cases"}).click();
  await expect(page.getByText("Updated check: verify heading and navigation remain available.")).toBeVisible();
 });
 
@@ -165,24 +165,30 @@ test("test case name can be edited and persists after reload",async({page})=>{
  await page.getByRole("button",{name:"Save changes"}).click();
  await expect(page.getByText("Homepage accessibility review")).toBeVisible();
  await page.reload();
+ await page.getByRole("button",{name:"Test cases"}).click();
  await expect(page.getByText("Homepage accessibility review")).toBeVisible();
 });
 test("test case can be duplicated as an unexecuted draft",async({page})=>{
  await page.goto("/");
  await page.getByRole("button",{name:"Test cases"}).click();
- await page.getByRole("button",{name:"Duplicate test"}).first().click();
+ await page.locator(".test-row").first().locator("details.row-more summary").click();
+ await page.getByRole("button",{name:"Duplicate",exact:true}).click();
  await expect(page.getByText("Homepage smoke test (copy)")).toBeVisible();
  await expect(page.getByText("Duplicate created as a draft. No test was executed.")).toBeVisible();
 });
 test("test case deletion requires explicit confirmation",async({page})=>{
  await page.goto("/");
  await page.getByRole("button",{name:"Test cases"}).click();
- await page.getByRole("button",{name:"Delete test"}).first().click();
+ await page.locator(".test-row").first().locator("details.row-more summary").click();
+ await page.getByRole("button",{name:"Delete",exact:true}).click();
  await expect(page.getByRole("alert")).toContainText("Delete this test case");
  await page.getByRole("button",{name:"Cancel"}).click();
  await expect(page.getByText("Homepage smoke test")).toBeVisible();
- await page.getByRole("button",{name:"Delete test"}).first().click();
- await page.getByRole("button",{name:"Delete test",exact:true}).last().click();
+ await page.locator(".test-row").first().locator("details.row-more summary").click();
+
+ await page.getByRole("button",{name:"Delete",exact:true}).click();
+
+ await page.locator(".delete-confirm-button").click();
  await expect(page.getByText("Homepage smoke test")).toHaveCount(0);
  await page.reload();
  await expect(page.getByText("Homepage smoke test")).toHaveCount(0);
@@ -251,6 +257,7 @@ test("user can create a manual test case as a draft",async({page})=>{
  await expect(page.getByText("Checkout flow review")).toBeVisible();
  await expect(page.getByText("New test case saved as a draft. No test was executed.")).toBeVisible();
  await page.reload();
+ await page.getByRole("button",{name:"Test cases"}).click();
  await expect(page.getByText("Checkout flow review")).toBeVisible();
 });
 
@@ -267,6 +274,7 @@ test("manual test creation supports Android and iOS platform drafts",async({page
  const row=page.locator(".test-row").filter({hasText:"Android settings navigation review"});
  await expect(row.locator(".platform")).toHaveText("Android");
  await page.reload();
+ await page.getByRole("button",{name:"Test cases"}).click();
  await expect(page.getByText("Android settings navigation review")).toBeVisible();
 });
 
@@ -286,7 +294,8 @@ test("manual test creation prevents saving incomplete drafts",async({page})=>{
 test("test suites group test cases and filter the library",async({page})=>{
  await page.goto("/");
  await page.getByRole("button",{name:"Test suites"}).click();
- await expect(page.getByRole("heading",{name:"Test suites"})).toBeVisible();
+ await expect(page.locator("h1").filter({hasText:"Test suites"})).toBeVisible();
+ await page.locator("#studio-suites > summary").click();
  await expect(page.locator("button.suite-chip").filter({hasText:"Core web"})).toBeVisible();
  await page.locator("button.suite-chip").filter({hasText:"Mobile"}).click();
  await expect(page.getByText("Android launch & navigation")).toBeVisible();
@@ -305,12 +314,14 @@ test("new test can be assigned to a suite and persists after reload",async({page
  const row=page.locator(".test-row").filter({hasText:"Payment confirmation review"});
  await expect(row.getByText("Suite: Core web")).toBeVisible();
  await page.reload();
+ await page.getByRole("button",{name:"Test cases"}).click();
  await expect(page.getByText("Payment confirmation review")).toBeVisible();
 });
  
 test("suite rename updates membership and delete moves cases to Unassigned",async({page})=>{
  await page.goto("/");
  await page.getByRole("button",{name:"Test suites"}).click();
+  await page.locator("#studio-suites > summary").click();
  page.once("dialog",dialog=>dialog.accept("Core experience"));
  await page.getByRole("button",{name:"Rename suite Core web"}).click();
  await expect(page.locator("button.suite-chip").filter({hasText:"Core experience"})).toBeVisible();
