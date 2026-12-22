@@ -3,7 +3,12 @@ import { readFile } from "node:fs/promises";
 test("dashboard loads and shows starter test library",async({page})=>{
  await page.goto("/");
  await expect(page.getByRole("heading",{name:"Test with confidence."})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Test cases"})).toBeVisible();
+ await expect(page.getByText("Homepage smoke test")).toHaveCount(0);
+ await page.getByRole("button",{name:"Test cases"}).click();
  await expect(page.getByText("Homepage smoke test")).toBeVisible();
+ await expect(page.getByText("Execution engine not connected")).toHaveCount(0);
+ await page.getByRole("button",{name:"Device lab"}).click();
  await expect(page.getByText("Execution engine not connected")).toBeVisible();
 });
 test("website URL creates a reviewable draft using API",async({page})=>{
@@ -103,6 +108,7 @@ test("API returns 413 for oversized JSON requests",async({request})=>{
 
 test("draft report export downloads JSON and marks checks as not executed",async({page})=>{
  await page.goto("/");
+ await page.getByRole("button",{name:"Test cases"}).click();
  const downloadPromise=page.waitForEvent("download");
  await page.getByRole("button",{name:/Export draft JSON/i}).click();
  const download=await downloadPromise;
@@ -121,22 +127,26 @@ test("draft report export downloads JSON and marks checks as not executed",async
 test("generated draft checks persist after a page reload",async({page})=>{
  await page.route("**/api/plan",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({source:"built-in",plan:[{title:"Persisted homepage check",steps:["Check the page title"],priority:"high"}]})}));
  await page.goto("/");
+ await page.getByRole("button",{name:"Test cases"}).click();
  await page.getByLabel("Website URL").fill("https://example.com");
  await page.getByRole("button",{name:"Prepare plan"}).click();
  await expect(page.getByText("Persisted homepage check")).toBeVisible();
  await page.reload();
+ await page.getByRole("button",{name:"Test cases"}).click();
  await expect(page.getByText("Persisted homepage check")).toBeVisible();
 });
 
 test("invalid saved workspace data safely falls back to starter checks",async({page})=>{
  await page.addInitScript(()=>localStorage.setItem("uaat.tests.v1",JSON.stringify([{unexpected:true}])));
  await page.goto("/");
+ await page.getByRole("button",{name:"Test cases"}).click();
  await expect(page.getByText("Homepage smoke test")).toBeVisible();
 });
 
 
 test("test details can be edited and remain after reload",async({page})=>{
  await page.goto("/");
+ await page.getByRole("button",{name:"Test cases"}).click();
  await page.getByRole("button",{name:"Review test"}).first().click();
  const editor=page.getByLabel("Test details");
  await expect(editor).toBeVisible();
@@ -149,6 +159,7 @@ test("test details can be edited and remain after reload",async({page})=>{
 
 test("test case name can be edited and persists after reload",async({page})=>{
  await page.goto("/");
+ await page.getByRole("button",{name:"Test cases"}).click();
  await page.getByRole("button",{name:"Review test"}).first().click();
  await page.getByLabel("Test case name").fill("Homepage accessibility review");
  await page.getByRole("button",{name:"Save changes"}).click();
@@ -158,12 +169,14 @@ test("test case name can be edited and persists after reload",async({page})=>{
 });
 test("test case can be duplicated as an unexecuted draft",async({page})=>{
  await page.goto("/");
+ await page.getByRole("button",{name:"Test cases"}).click();
  await page.getByRole("button",{name:"Duplicate test"}).first().click();
  await expect(page.getByText("Homepage smoke test (copy)")).toBeVisible();
  await expect(page.getByText("Duplicate created as a draft. No test was executed.")).toBeVisible();
 });
 test("test case deletion requires explicit confirmation",async({page})=>{
  await page.goto("/");
+ await page.getByRole("button",{name:"Test cases"}).click();
  await page.getByRole("button",{name:"Delete test"}).first().click();
  await expect(page.getByRole("alert")).toContainText("Delete this test case");
  await page.getByRole("button",{name:"Cancel"}).click();
@@ -177,6 +190,7 @@ test("test case deletion requires explicit confirmation",async({page})=>{
 
 test("HTML draft report downloads with execution disclaimer and escaped user content",async({page})=>{
  await page.goto("/");
+ await page.getByRole("button",{name:"Test cases"}).click();
  await page.getByRole("button",{name:"Review test"}).first().click();
  await page.getByLabel("Test details").fill("<script>alert('x')</script> & safe text");
  await page.getByRole("button",{name:"Save changes"}).click();
@@ -195,6 +209,7 @@ test("HTML draft report downloads with execution disclaimer and escaped user con
 
 test("search matches test details and platform, not only test names",async({page})=>{
  await page.goto("/");
+ await page.getByRole("button",{name:"Test cases"}).click();
  const search=page.getByPlaceholder("Search test cases…");
  await search.fill("primary navigation");
  await expect(page.getByText("Homepage smoke test")).toBeVisible();
@@ -227,6 +242,7 @@ test("public Supabase config endpoint never exposes a server secret",async({requ
 
 test("user can create a manual test case as a draft",async({page})=>{
  await page.goto("/");
+ await page.getByRole("button",{name:"Test cases"}).click();
  await page.getByRole("button",{name:/New test/i}).click();
  await page.getByLabel("Test name").fill("Checkout flow review");
  await page.getByLabel("Platform").selectOption("Web");
@@ -241,6 +257,7 @@ test("user can create a manual test case as a draft",async({page})=>{
 
 test("manual test creation supports Android and iOS platform drafts",async({page})=>{
  await page.goto("/");
+ await page.getByRole("button",{name:"Test cases"}).click();
  await page.getByRole("button",{name:/New test/i}).click();
  await page.getByLabel("Test name").fill("Android settings navigation review");
  await page.getByLabel("Platform").selectOption("Android");
@@ -255,6 +272,7 @@ test("manual test creation supports Android and iOS platform drafts",async({page
 
 test("manual test creation prevents saving incomplete drafts",async({page})=>{
  await page.goto("/");
+ await page.getByRole("button",{name:"Test cases"}).click();
  await page.getByRole("button",{name:/New test/i}).click();
  const create=page.getByRole("button",{name:"Create draft"});
  await expect(create).toBeDisabled();
@@ -267,6 +285,7 @@ test("manual test creation prevents saving incomplete drafts",async({page})=>{
  
 test("test suites group test cases and filter the library",async({page})=>{
  await page.goto("/");
+ await page.getByRole("button",{name:"Test suites"}).click();
  await expect(page.getByRole("heading",{name:"Test suites"})).toBeVisible();
  await expect(page.locator("button.suite-chip").filter({hasText:"Core web"})).toBeVisible();
  await page.locator("button.suite-chip").filter({hasText:"Mobile"}).click();
@@ -276,6 +295,7 @@ test("test suites group test cases and filter the library",async({page})=>{
  
 test("new test can be assigned to a suite and persists after reload",async({page})=>{
  await page.goto("/");
+ await page.getByRole("button",{name:"Test cases"}).click();
  await page.getByRole("button",{name:/New test/i}).click();
  await page.getByLabel("Test name").fill("Payment confirmation review");
  await page.getByLabel("Platform").selectOption("Web");
@@ -290,6 +310,7 @@ test("new test can be assigned to a suite and persists after reload",async({page
  
 test("suite rename updates membership and delete moves cases to Unassigned",async({page})=>{
  await page.goto("/");
+ await page.getByRole("button",{name:"Test suites"}).click();
  page.once("dialog",dialog=>dialog.accept("Core experience"));
  await page.getByRole("button",{name:"Rename suite Core web"}).click();
  await expect(page.locator("button.suite-chip").filter({hasText:"Core experience"})).toBeVisible();
@@ -300,7 +321,8 @@ test("suite rename updates membership and delete moves cases to Unassigned",asyn
 });
 
 
-test("manual result form is clearly labelled and does not imply execution",async({page})=>{await page.goto("/");await page.getByRole("button",{name:"Record result for Homepage smoke test"}).click();await expect(page.getByText("This records your observation; it does not run the test.")).toBeVisible();await expect(page.getByLabel("Observed outcome")).toBeVisible();await expect(page.getByRole("button",{name:"Save manual result"})).toBeDisabled();});
+test("manual result form is clearly labelled and does not imply execution",async({page})=>{await page.goto("/");
+ await page.getByRole("button",{name:"Test cases"}).click();await page.getByRole("button",{name:"Record result for Homepage smoke test"}).click();await expect(page.getByText("This records your observation; it does not run the test.")).toBeVisible();await expect(page.getByLabel("Observed outcome")).toBeVisible();await expect(page.getByRole("button",{name:"Save manual result"})).toBeDisabled();});
 
 test("execution history has a dedicated searchable and filterable workspace",async({page})=>{
  await page.goto("/");
@@ -321,10 +343,11 @@ test("testing studio navigation keeps secondary actions grouped", async ({ page 
  await page.goto("/");
  await expect(page.getByRole("button",{name:"Overview"})).toBeVisible();
  await expect(page.getByRole("button",{name:"Test cases"})).toBeVisible();
- await expect(page.locator("#studio-suites")).not.toHaveAttribute("open", "");
+ await expect(page.locator("#studio-suites")).toHaveCount(0);
  await page.getByRole("button",{name:"Test suites"}).click();
  await expect(page.locator("#studio-suites")).toBeInViewport();
  await expect(page.locator("#studio-suites")).not.toHaveAttribute("open", "");
+ await expect(page.getByRole("heading",{name:"Test with confidence."})).toBeHidden();
  await page.getByRole("button",{name:"Reports"}).click();
  await expect(page.getByRole("heading",{name:"Execution history"})).toBeVisible();
 });
