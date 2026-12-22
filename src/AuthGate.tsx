@@ -212,7 +212,7 @@ export default function AuthGate() {
   if (mode === "loading") return <AuthCard><div className="auth-brand">UAAT</div><h1>Preparing your workspace</h1><p>Checking secure cloud connection…</p></AuthCard>;
   if (mode === "workspace" && !projectId && message) return <AuthCard><div className="auth-brand">UAAT</div><h1>Cloud workspace unavailable</h1><p>{message}</p><button className="auth-submit" onClick={() => window.location.reload()}>Retry connection</button></AuthCard>;
   if (mode === "workspace" && !projectId) return <AuthCard><div className="auth-brand">UAAT</div><h1>Loading your cloud workspace</h1><p>Retrieving your saved projects and test cases…</p></AuthCard>;
-  if (mode === "preview") return <><div className="preview-banner">Local preview mode · Sign-in configuration is not available, so changes stay in this browser only.</div><App /></>;
+  if (mode === "preview") return <><div className="preview-banner">Local preview mode · Supabase configuration is incomplete, so changes stay in this browser only.{message ? " " + message : ""}</div><App /></>;
   if (mode === "auth") return <AuthCard>
     <div className="auth-brand">UAAT</div>
     <div className="auth-eyebrow">SECURE CLOUD WORKSPACE</div>
