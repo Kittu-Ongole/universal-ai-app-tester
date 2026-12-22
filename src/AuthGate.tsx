@@ -160,6 +160,11 @@ export default function AuthGate() {
 
   const createProject = useCallback(async (name: string) => {
     if (!client || !session?.user || !name.trim()) return;
+    const saved = await syncWorkspaceRef.current();
+    if (!saved) {
+      setMessage("Project creation paused because the current project's latest changes could not be saved. Check the cloud connection and try again.");
+      return;
+    }
     const { data, error } = await client.from("projects").insert({ owner_id: session.user.id, name: name.trim().slice(0, 80) }).select("id,name").single();
     if (error) throw error;
     const created = data as CloudProject;
@@ -283,9 +288,19 @@ export default function AuthGate() {
   async function signOut() {
     if (!client) return;
     setBusy(true);
-    const { error } = await client.auth.signOut();
-    if (error) setMessage("Sign out could not be completed. Please retry.");
-    setBusy(false);
+    try {
+      const saved = await syncWorkspaceRef.current();
+      if (!saved) {
+        setMessage("Sign out paused because the latest project changes could not be saved. Check the cloud connection and try again.");
+        return;
+      }
+      const { error } = await client.auth.signOut();
+      if (error) setMessage("Sign out could not be completed. Please retry.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Sign out could not be completed. Please retry.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   if (mode === "loading") return <AuthCard><div className="auth-brand">UAAT</div><h1>Preparing your workspace</h1><p>Checking secure cloud connection…</p></AuthCard>;
