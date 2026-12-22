@@ -210,6 +210,7 @@ export default function AuthGate() {
   }
 
   if (mode === "loading") return <AuthCard><div className="auth-brand">UAAT</div><h1>Preparing your workspace</h1><p>Checking secure cloud connection…</p></AuthCard>;
+  if (mode === "workspace" && !projectId) return <AuthCard><div className="auth-brand">UAAT</div><h1>Loading your cloud workspace</h1><p>Retrieving your saved projects and test cases…</p></AuthCard>;
   if (mode === "preview") return <><div className="preview-banner">Local preview mode · Sign-in configuration is not available, so changes stay in this browser only.</div><App /></>;
   if (mode === "auth") return <AuthCard>
     <div className="auth-brand">UAAT</div>
