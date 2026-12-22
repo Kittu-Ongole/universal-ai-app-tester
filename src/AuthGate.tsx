@@ -237,5 +237,5 @@ export default function AuthGate() {
     </button>
     <small className="auth-footnote">Your database access is restricted by account ownership policies. Never share your password or API keys.</small>
   </AuthCard>;
-  return <><div className="cloud-account-bar"><span>{cloudStatus}</span><button disabled={busy} onClick={signOut}>Sign out</button></div><App /></>;
+  return <><div className="cloud-account-bar"><span>{cloudStatus}</span><button disabled={busy} onClick={signOut}>Sign out</button></div><App client={client||undefined} projectId={projectId||undefined}/></>;
 }
