@@ -1,0 +1,233 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { FormEvent, ReactNode } from "react";
+import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
+import App from "./App";
+
+type CloudTest = { id: string; title: string; platform: string; details: Record<string, unknown> };
+type LocalTest = { id: number; name: string; platform: "Web" | "Android" | "iOS"; status: "Ready" | "Needs review" | "Draft"; detail: string };
+
+const LOCAL_KEY = "uaat.tests.v1";
+
+function AuthCard({ children }: { children: ReactNode }) {
+  return <main className="auth-shell"><section className="auth-card">{children}</section></main>;
+}
+
+export default function AuthGate() {
+  const [client, setClient] = useState<SupabaseClient | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  const [mode, setMode] = useState<"loading" | "preview" | "auth" | "workspace">("loading");
+  const [authMode, setAuthMode] = useState<"signin" | "signup">("signin");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [projectId, setProjectId] = useState("");
+  const [cloudStatus, setCloudStatus] = useState("Connecting secure workspace…");
+  const syncBusy = useRef(false);
+  const lastSnapshot = useRef("");
+
+  useEffect(() => {
+    let active = true;
+    let subscription: { unsubscribe: () => void } | undefined;
+    async function initialize() {
+      try {
+        const response = await fetch("/api/config");
+        if (!response.ok) throw new Error("Cloud configuration endpoint is unavailable.");
+        const config = await response.json() as { configured?: boolean; url?: string; publishableKey?: string };
+        if (!config.configured || !config.url || !config.publishableKey) {
+          if (active) setMode("preview");
+          return;
+        }
+        const supabase = createClient(config.url, config.publishableKey, {
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+        });
+        const { data, error } = await supabase.auth.getSession();
+        if (error) throw error;
+        if (!active) return;
+        setClient(supabase);
+        setSession(data.session);
+        setMode(data.session ? "workspace" : "auth");
+        const listener = supabase.auth.onAuthStateChange((_event, nextSession) => {
+          if (!active) return;
+          setSession(nextSession);
+          setMode(nextSession ? "workspace" : "auth");
+          if (!nextSession) {
+            setProjectId("");
+            lastSnapshot.current = "";
+            localStorage.removeItem(LOCAL_KEY);
+          }
+        });
+        subscription = listener.data.subscription;
+      } catch {
+        if (active) {
+          setMessage("Secure cloud setup is temporarily unavailable. The local preview is still accessible.");
+          setMode("preview");
+        }
+      }
+    }
+    void initialize();
+    return () => { active = false; subscription?.unsubscribe(); };
+  }, []);
+
+  useEffect(() => {
+    if (!client || !session?.user) return;
+    let active = true;
+    async function hydrate() {
+      try {
+        const { data: projects, error: projectError } = await client!
+          .from("projects").select("id,name").eq("owner_id", session!.user.id).order("created_at", { ascending: true }).limit(1);
+        if (projectError) throw projectError;
+        let project = projects?.[0];
+        if (!project) {
+          const created = await client!.from("projects")
+            .insert({ owner_id: session!.user.id, name: "My first project" })
+            .select("id,name").single();
+          if (created.error) throw created.error;
+          project = created.data;
+        }
+        const { data: rows, error: testsError } = await client!.from("test_cases")
+          .select("id,title,platform,details").eq("project_id", project.id);
+        if (testsError) throw testsError;
+        const cloudTests = (rows || []).map((row: CloudTest) => {
+          const details = row.details || {};
+          return {
+            id: Number(details.client_id),
+            name: row.title,
+            platform: row.platform,
+            status: details.status,
+            detail: details.detail
+          };
+        }).filter((item: any) => Number.isFinite(item.id) && typeof item.name === "string"
+          && ["Web", "Android", "iOS"].includes(item.platform)
+          && ["Ready", "Needs review", "Draft"].includes(item.status)
+          && typeof item.detail === "string") as LocalTest[];
+        if (!active) return;
+        setProjectId(project.id);
+        if (cloudTests.length) {
+          localStorage.setItem(LOCAL_KEY, JSON.stringify(cloudTests));
+          lastSnapshot.current = JSON.stringify(cloudTests);
+        } else {
+          lastSnapshot.current = "";
+        }
+        setCloudStatus("Cloud workspace connected · " + (session!.user.email || "signed in"));
+      } catch (error) {
+        if (active) setMessage(error instanceof Error ? error.message : "Could not load your cloud workspace.");
+      }
+    }
+    void hydrate();
+    return () => { active = false; };
+  }, [client, session?.user.id]);
+
+  const syncWorkspace = useCallback(async () => {
+    if (!client || !projectId || !session?.user || syncBusy.current) return;
+    const raw = localStorage.getItem(LOCAL_KEY);
+    if (!raw || raw === lastSnapshot.current) return;
+    let localTests: LocalTest[];
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (!Array.isArray(parsed) || !parsed.every((item: any) => item && Number.isFinite(item.id)
+        && typeof item.name === "string" && ["Web", "Android", "iOS"].includes(item.platform)
+        && ["Ready", "Needs review", "Draft"].includes(item.status) && typeof item.detail === "string")) return;
+      localTests = parsed as LocalTest[];
+    } catch { return; }
+    syncBusy.current = true;
+    try {
+      const { data: rows, error } = await client.from("test_cases")
+        .select("id,title,platform,details").eq("project_id", projectId);
+      if (error) throw error;
+      const existing = new Map<number, CloudTest>();
+      for (const row of (rows || []) as CloudTest[]) {
+        const id = Number(row.details?.client_id);
+        if (Number.isFinite(id)) existing.set(id, row);
+      }
+      const localIds = new Set(localTests.map(test => test.id));
+      for (const test of localTests) {
+        const previous = existing.get(test.id);
+        const payload = {
+          project_id: projectId,
+          title: test.name,
+          platform: test.platform,
+          details: { client_id: test.id, status: test.status, detail: test.detail }
+        };
+        const result = previous
+          ? await client.from("test_cases").update(payload).eq("id", previous.id)
+          : await client.from("test_cases").insert(payload);
+        if (result.error) throw result.error;
+      }
+      const removed = [...existing.entries()].filter(([id]) => !localIds.has(id)).map(([, row]) => row.id);
+      if (removed.length) {
+        const { error: deleteError } = await client.from("test_cases").delete().in("id", removed);
+        if (deleteError) throw deleteError;
+      }
+      lastSnapshot.current = raw;
+      setCloudStatus("All test-case changes saved to your cloud workspace.");
+    } catch (error) {
+      setCloudStatus(error instanceof Error ? "Cloud save needs attention: " + error.message : "Cloud save needs attention.");
+    } finally {
+      syncBusy.current = false;
+    }
+  }, [client, projectId, session?.user.id]);
+
+  useEffect(() => {
+    if (mode !== "workspace" || !projectId) return;
+    const timer = window.setInterval(() => { void syncWorkspace(); }, 1800);
+    void syncWorkspace();
+    return () => window.clearInterval(timer);
+  }, [mode, projectId, syncWorkspace]);
+
+  async function submitAuth(event: FormEvent) {
+    event.preventDefault();
+    if (!client) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      if (authMode === "signup") {
+        const { data, error } = await client.auth.signUp({
+          email: email.trim(),
+          password,
+          options: { emailRedirectTo: window.location.origin }
+        });
+        if (error) throw error;
+        if (!data.session) setMessage("Account created. Check your email to confirm the address, then sign in.");
+        else setMessage("Account created. Loading your secure workspace…");
+      } else {
+        const { error } = await client.auth.signInWithPassword({ email: email.trim(), password });
+        if (error) throw error;
+      }
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Authentication failed. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function signOut() {
+    if (!client) return;
+    setBusy(true);
+    const { error } = await client.auth.signOut();
+    if (error) setMessage("Sign out could not be completed. Please retry.");
+    setBusy(false);
+  }
+
+  if (mode === "loading") return <AuthCard><div className="auth-brand">UAAT</div><h1>Preparing your workspace</h1><p>Checking secure cloud connection…</p></AuthCard>;
+  if (mode === "preview") return <><div className="preview-banner">Local preview mode · Sign-in configuration is not available, so changes stay in this browser only.</div><App /></>;
+  if (mode === "auth") return <AuthCard>
+    <div className="auth-brand">UAAT</div>
+    <div className="auth-eyebrow">SECURE CLOUD WORKSPACE</div>
+    <h1>{authMode === "signin" ? "Welcome back" : "Create your account"}</h1>
+    <p>Sign in to securely save your projects and test cases across devices.</p>
+    <form onSubmit={submitAuth} className="auth-form">
+      <label htmlFor="uaat-email">Email address</label>
+      <input id="uaat-email" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} />
+      <label htmlFor="uaat-password">Password</label>
+      <input id="uaat-password" type="password" autoComplete={authMode === "signin" ? "current-password" : "new-password"} minLength={8} required value={password} onChange={e => setPassword(e.target.value)} />
+      <button className="auth-submit" disabled={busy}>{busy ? "Please wait…" : authMode === "signin" ? "Sign in" : "Create account"}</button>
+    </form>
+    {message && <div className="auth-message" role="status">{message}</div>}
+    <button className="auth-switch" onClick={() => { setAuthMode(authMode === "signin" ? "signup" : "signin"); setMessage(""); }}>
+      {authMode === "signin" ? "New here? Create an account" : "Already registered? Sign in"}
+    </button>
+    <small className="auth-footnote">Your database access is restricted by account ownership policies. Never share your password or API keys.</small>
+  </AuthCard>;
+  return <><div className="cloud-account-bar"><span>{cloudStatus}</span><button disabled={busy} onClick={signOut}>Sign out</button></div><App /></>;
+}
