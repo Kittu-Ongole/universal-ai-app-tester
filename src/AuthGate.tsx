@@ -63,7 +63,7 @@ export default function AuthGate() {
             lastSnapshot.current = "";
             for (let index = localStorage.length - 1; index >= 0; index -= 1) {
               const key = localStorage.key(index);
-              if (key === LOCAL_KEY || key?.startsWith(`${LOCAL_KEY}:`)) localStorage.removeItem(key);
+              if (key === LOCAL_KEY || key?.startsWith(`${LOCAL_KEY}:`) || key?.startsWith("uaat.tests.synced.v1:") || key?.startsWith("uaat.tests.dirty.v1:")) localStorage.removeItem(key);
             }
             localStorage.removeItem("uaat.activeProjectId");
           }
@@ -93,8 +93,11 @@ export default function AuthGate() {
       return [{ id: Number(details.client_id), name: row.title, platform, status: status as LocalTest["status"],
         detail: details.detail, suite: typeof details.suite === "string" && details.suite.trim() ? details.suite.trim() : "Unassigned" }];
     });
-    localStorage.setItem(projectStorageKey(id), JSON.stringify(cloudTests));
-    lastSnapshot.current = JSON.stringify(cloudTests);
+    const cloudSnapshot = JSON.stringify(cloudTests);
+    localStorage.setItem(projectStorageKey(id), cloudSnapshot);
+    localStorage.setItem(`uaat.tests.synced.v1:${id}`, cloudSnapshot);
+    localStorage.removeItem(`uaat.tests.dirty.v1:${id}`);
+    lastSnapshot.current = cloudSnapshot;
     localStorage.setItem("uaat.activeProjectId", id);
     setProjectId(id);
     setProjectName(projects.find(item => item.id === id)?.name || "Project");
@@ -130,8 +133,14 @@ export default function AuthGate() {
           return [{ id: Number(details.client_id), name: row.title, platform, status: status as LocalTest["status"],
             detail: details.detail, suite: typeof details.suite === "string" && details.suite.trim() ? details.suite.trim() : "Unassigned" }];
         });
-        localStorage.setItem(projectStorageKey(selected.id), JSON.stringify(cloudTests));
-        lastSnapshot.current = JSON.stringify(cloudTests);
+        const cloudSnapshot = JSON.stringify(cloudTests);
+        const cacheKey = projectStorageKey(selected.id);
+        const dirtyKey = `uaat.tests.dirty.v1:${selected.id}`;
+        const hasPendingLocalChanges = localStorage.getItem(dirtyKey) === "true"
+          && localStorage.getItem(cacheKey) !== null;
+        if (!hasPendingLocalChanges) localStorage.setItem(cacheKey, cloudSnapshot);
+        localStorage.setItem(`uaat.tests.synced.v1:${selected.id}`, cloudSnapshot);
+        lastSnapshot.current = cloudSnapshot;
         localStorage.setItem("uaat.activeProjectId", selected.id);
         setProjectId(selected.id);
         setProjectName(selected.name);
@@ -169,6 +178,8 @@ export default function AuthGate() {
     const created = data as CloudProject;
     setProjects(items => [...items, created]);
     localStorage.setItem(projectStorageKey(created.id), "[]");
+    localStorage.setItem(`uaat.tests.synced.v1:${created.id}`, "[]");
+    localStorage.removeItem(`uaat.tests.dirty.v1:${created.id}`);
     lastSnapshot.current = "[]";
     localStorage.setItem("uaat.activeProjectId", created.id);
     setProjectId(created.id);
@@ -233,6 +244,8 @@ export default function AuthGate() {
           if (deleteError) throw deleteError;
         }
         lastSnapshot.current = raw;
+        localStorage.setItem(`uaat.tests.synced.v1:${projectId}`, raw);
+        localStorage.removeItem(`uaat.tests.dirty.v1:${projectId}`);
         setCloudStatus("All test-case changes saved to your cloud workspace.");
         return true;
       } catch (error) {
