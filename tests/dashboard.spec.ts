@@ -316,6 +316,7 @@ test("suite rename updates membership and delete moves cases to Unassigned",asyn
  await expect(page.locator("button.suite-chip").filter({hasText:"Core experience"})).toBeVisible();
  page.once("dialog",dialog=>dialog.accept());
  await page.getByRole("button",{name:"Delete suite Core experience"}).click();
+ await page.getByRole("button",{name:"Test cases"}).click();
  await expect(page.getByText("Suite: Unassigned").first()).toBeVisible();
  await expect(page.getByRole("button",{name:"Delete suite Core experience"})).toHaveCount(0);
 });
