@@ -21,7 +21,7 @@ const visible=useMemo(()=>tests.filter(t=>(filter==="All"||t.platform===filter)&
  function exportManualHistoryCsv(){
   const quote=(value:unknown)=>{
    let text=String(value??"");
-   if(/^\\s*[=+\\-@]/.test(text))text="'"+text;
+   if(/^\s*[=+\-@]/.test(text))text="'"+text;
    return '"'+text.replace(/"/g,'""')+'"';
   };
   const rows=[
@@ -36,7 +36,7 @@ const visible=useMemo(()=>tests.filter(t=>(filter==="All"||t.platform===filter)&
     run.summary||""
    ])
   ];
-  const csv="\\uFEFF"+rows.map(row=>row.map(quote).join(",")).join("\\r\\n");
+  const csv="\uFEFF"+rows.map(row=>row.map(quote).join(",")).join("\r\n");
   const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
   const objectUrl=URL.createObjectURL(blob);const anchor=document.createElement("a");anchor.href=objectUrl;anchor.download="uaat-manual-execution-history.csv";document.body.appendChild(anchor);anchor.click();anchor.remove();URL.revokeObjectURL(objectUrl);
   setNotice("Manual execution history exported as CSV. Every row is labelled MANUAL.");
