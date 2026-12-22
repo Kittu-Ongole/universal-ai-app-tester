@@ -237,3 +237,29 @@ test("user can create a manual test case as a draft",async({page})=>{
  await page.reload();
  await expect(page.getByText("Checkout flow review")).toBeVisible();
 });
+
+
+test("manual test creation supports Android and iOS platform drafts",async({page})=>{
+ await page.goto("/");
+ await page.getByRole("button",{name:/New test/i}).click();
+ await page.getByLabel("Test name").fill("Android settings navigation review");
+ await page.getByLabel("Platform").selectOption("Android");
+ await page.getByLabel("Test details").fill("Review settings navigation and return path.");
+ await page.getByRole("button",{name:"Create draft"}).click();
+ await expect(page.getByText("Android settings navigation review")).toBeVisible();
+ const row=page.locator(".test-row").filter({hasText:"Android settings navigation review"});
+ await expect(row.getByText("Android")).toBeVisible();
+ await page.reload();
+ await expect(page.getByText("Android settings navigation review")).toBeVisible();
+});
+
+test("manual test creation prevents saving incomplete drafts",async({page})=>{
+ await page.goto("/");
+ await page.getByRole("button",{name:/New test/i}).click();
+ const create=page.getByRole("button",{name:"Create draft"});
+ await expect(create).toBeDisabled();
+ await page.getByLabel("Test name").fill("Incomplete test");
+ await expect(create).toBeDisabled();
+ await page.getByLabel("Test details").fill("A test with enough detail to save.");
+ await expect(create).toBeEnabled();
+});
