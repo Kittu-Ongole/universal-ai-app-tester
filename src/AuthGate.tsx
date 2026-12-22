@@ -93,7 +93,7 @@ export default function AuthGate() {
           return {
             id: Number(details.client_id),
             name: row.title,
-            platform: row.platform,
+            platform: String(row.platform).toUpperCase(),
             status: details.status,
             detail: details.detail
           };
@@ -146,7 +146,7 @@ export default function AuthGate() {
         const payload = {
           project_id: projectId,
           title: test.name,
-          platform: test.platform,
+          platform: test.platform.toLowerCase(),
           details: { client_id: test.id, status: test.status, detail: test.detail }
         };
         const result = previous
