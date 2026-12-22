@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
+import { normalizePlatform, toDatabasePlatform } from "./lib/platform";
+import type { SupportedPlatform } from "./lib/platform";
 import App from "./App";
 
 type CloudTest = { id: string; title: string; platform: string; details: Record<string, unknown> };
-type LocalTest = { id: number; name: string; platform: "Web" | "Android" | "iOS"; status: "Ready" | "Needs review" | "Draft"; detail: string };
+type LocalTest = { id: number; name: string; platform: SupportedPlatform; status: "Ready" | "Needs review" | "Draft"; detail: string };
 
 const LOCAL_KEY = "uaat.tests.v1";
 
@@ -88,19 +90,22 @@ export default function AuthGate() {
         const { data: rows, error: testsError } = await client!.from("test_cases")
           .select("id,title,platform,details").eq("project_id", project.id);
         if (testsError) throw testsError;
-        const cloudTests = (rows || []).map((row: CloudTest) => {
+        const cloudTests = (rows || []).flatMap((row: CloudTest) => {
           const details = row.details || {};
-          return {
+          const platform = normalizePlatform(row.platform);
+          const status = details.status;
+          if (!platform || !Number.isFinite(Number(details.client_id))
+            || typeof row.title !== "string"
+            || !["Ready", "Needs review", "Draft"].includes(String(status))
+            || typeof details.detail !== "string") return [];
+          return [{
             id: Number(details.client_id),
             name: row.title,
-            platform: String(row.platform).toUpperCase(),
-            status: details.status,
+            platform,
+            status: status as LocalTest["status"],
             detail: details.detail
-          };
-        }).filter((item: any) => Number.isFinite(item.id) && typeof item.name === "string"
-          && ["Web", "Android", "iOS"].includes(item.platform)
-          && ["Ready", "Needs review", "Draft"].includes(item.status)
-          && typeof item.detail === "string") as LocalTest[];
+          }];
+        });
         if (!active) return;
         setProjectId(project.id);
         if (cloudTests.length) {
@@ -146,7 +151,7 @@ export default function AuthGate() {
         const payload = {
           project_id: projectId,
           title: test.name,
-          platform: test.platform.toLowerCase(),
+          platform: toDatabasePlatform(test.platform),
           details: { client_id: test.id, status: test.status, detail: test.detail }
         };
         const result = previous
